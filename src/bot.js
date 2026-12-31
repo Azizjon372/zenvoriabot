@@ -23,6 +23,11 @@ bot.command('app', async (ctx) => {
   await ctx.reply('Open the Zenvoria mini app:', miniAppKeyboard());
 });
 
+const TOPUP_INFO = `Hisobni to'ldirish uchun:\nKarta: 9860170130162846\nIsm: Azizjon Ravshanov`;
+bot.command('hisobni', async (ctx) => ctx.reply(TOPUP_INFO));
+bot.command('hisobni_toldirish', async (ctx) => ctx.reply(TOPUP_INFO));
+bot.hears(/^\/hisobni\s*to['’]?ldirish/i, async (ctx) => ctx.reply(TOPUP_INFO));
+
 function isAdminCtx(ctx) { return admin.isAdmin(ctx.from?.id); }
 
 function adminMenuKeyboard() {

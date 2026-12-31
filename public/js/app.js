@@ -78,6 +78,15 @@ async function renderHome(v) {
       <button class="cta" onclick="setRoute('catalog')">Browse catalog →</button>
     </div>
     <div class="section">
+      <div class="admin-card" style="text-align:center">
+        <div class="admin-card-head" style="justify-content:center">
+          <div class="admin-card-title">💳 Hamyon (Wallet)</div>
+        </div>
+        <div id="home-balance" style="font-size:28px;font-weight:800;color:var(--accent2);margin:6px 0 12px">$0.00</div>
+        <button class="btn btn-primary" id="btn-topup">Hisobni to'ldirish</button>
+      </div>
+    </div>
+    <div class="section">
       <div class="section-head"><div class="section-title">Categories</div></div>
       <div class="cat-row">
         <div class="cat-chip active" data-cat=""><span class="dot"></span>All</div>
@@ -100,6 +109,16 @@ async function renderHome(v) {
     grid.innerHTML = filtered.slice(0, 8).map(brandCard).join('');
     grid.querySelectorAll('.brand-card').forEach(el => el.addEventListener('click', () => openBrand(el.dataset.slug)));
   }));
+  // wallet balance on home
+  (async () => {
+    try {
+      const b = await api('/balance');
+      const el = document.getElementById('home-balance');
+      if (el) el.textContent = money(b.balance_usd);
+    } catch {}
+  })();
+  const topupBtn = document.getElementById('btn-topup');
+  if (topupBtn) topupBtn.addEventListener('click', openTopup);
 }
 
 function brandCard(b) {
@@ -499,6 +518,33 @@ async function renderAdmin(v) {
   }
 }
 
+// ---------- Top up ----------
+function openTopup() {
+  openModal(`
+    <div class="product-title" style="font-size:18px;margin-bottom:4px">Hisobni to'ldirish</div>
+    <div class="product-sub" style="margin-bottom:14px">Karta orqali to'lov</div>
+    <div class="field"><label>Summa (USD)</label><input id="topup-amount" type="number" step="0.01" min="1" placeholder="10" /></div>
+    <button class="btn btn-primary" id="topup-pay">To'lash</button>
+    <div id="topup-result" style="margin-top:12px"></div>
+  `);
+  const btn = document.getElementById('topup-pay');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const amt = Number(document.getElementById('topup-amount').value);
+      if (!isFinite(amt) || amt <= 0) { toast('Summa kiriting'); return; }
+      const res = document.getElementById('topup-result');
+      if (res) res.innerHTML = `
+        <div class="order-code">
+          Summa: ${money(amt)}<br/>
+          Karta: 9860170130162846<br/>
+          Ism: Azizjon Ravshanov
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px">To'lov qilgach admin balansingizni to'ldiradi.</p>
+      `;
+    });
+  }
+}
+
 // ---------- Profile ----------
 async function renderProfile(v) {
   const u = state.user;
@@ -508,7 +554,11 @@ async function renderProfile(v) {
       <div class="profile-avatar">${avatar}</div>
       <div class="profile-name">${esc(u?.first_name || 'Guest')}${u?.last_name ? ' ' + esc(u.last_name) : ''}</div>
       <div class="profile-username">${u?.username ? '@' + esc(u.username) : ''}</div>
-      <div style="margin-top:10px;font-size:14px">Hamyon: <b id="user-balance">$0.00</b></div>
+      <div style="margin-top:12px;display:grid;gap:8px;text-align:left">
+        <div class="admin-item"><span>Telegram ID</span><span class="meta">${esc(u?.id ?? '-')}</span></div>
+        <div class="admin-item"><span>Hamyon</span><span class="meta" id="user-balance">$0.00</span></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:14px" onclick="openTopup()">Hisobni to'ldirish</button>
     </div>
     <div class="section">
       <div class="section-title" style="margin-bottom:10px">About Zenvoria</div>
@@ -568,3 +618,4 @@ render();
 window.setRoute = setRoute;
 window.closeModal = closeModal;
 window.openBrand = openBrand;
+window.openTopup = openTopup;
