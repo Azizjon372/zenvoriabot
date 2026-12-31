@@ -508,7 +508,7 @@ async function renderProfile(v) {
       <div class="profile-avatar">${avatar}</div>
       <div class="profile-name">${esc(u?.first_name || 'Guest')}${u?.last_name ? ' ' + esc(u.last_name) : ''}</div>
       <div class="profile-username">${u?.username ? '@' + esc(u.username) : ''}</div>
-      <div style="margin-top:10px;font-size:14px">Balance: <b id="user-balance">$0.00</b></div>
+      <div style="margin-top:10px;font-size:14px">Hamyon: <b id="user-balance">$0.00</b></div>
     </div>
     <div class="section">
       <div class="section-title" style="margin-bottom:10px">About Zenvoria</div>
@@ -519,16 +519,13 @@ async function renderProfile(v) {
     </div>
     <button class="btn btn-secondary" onclick="window.Telegram?.WebApp?.close()">Close app</button>
   `;
-  // merchant balance (admin-ish, optional)
-  try {
-    const m = await api('/me');
-    const chip = document.getElementById('balance');
-    chip.textContent = '$' + m.balance_usd; chip.hidden = false;
-  } catch {}
+  // wallet balance
   try {
     const b = await api('/balance');
     const el = document.getElementById('user-balance');
     if (el) el.textContent = money(b.balance_usd);
+    const chip = document.getElementById('balance');
+    if (chip) { chip.textContent = money(b.balance_usd); chip.hidden = false; }
   } catch {}
 }
 
@@ -548,6 +545,13 @@ function initUser() {
 }
 
 initUser();
+async function loadWallet() {
+  try {
+    const b = await api('/balance');
+    const chip = document.getElementById('balance');
+    if (chip) { chip.textContent = money(b.balance_usd); chip.hidden = false; }
+  } catch {}
+}
 async function checkAdmin() {
   try {
     const r = await api('/admin/check');
@@ -557,6 +561,7 @@ async function checkAdmin() {
   } catch { state.isAdmin = false; }
 }
 checkAdmin();
+loadWallet();
 render();
 
 // expose for inline handlers
