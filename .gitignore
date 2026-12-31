@@ -3,3 +3,7 @@ node_modules/
 data.db
 *.log
 /tmp/
+__pycache__/
+python/data.db
+python/uploads/
+python/.env
