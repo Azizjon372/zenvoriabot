@@ -1,5 +1,5 @@
 const BASE = process.env.YUPAY_BASE_URL || 'https://api.yupay.uz';
-const KEY = process.env.YUPAY_API_KEY;
+const KEY = process.env.YUPAY_API_KEY || 'ypk_QruWRKzgU0U2mYQoRPV_lup9NCz5qAbBMGKQp5wgq_Hl0hGiDZMLcQv0HFPrz7H-KJXAEjTSmPU';
 
 async function request(path, { method = 'GET', body, query } = {}) {
   const url = new URL(path, BASE);
