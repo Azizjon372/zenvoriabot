@@ -23,7 +23,8 @@ async function api(path, opts = {}) {
 }
 
 // ---------- Utils ----------
-function money(v) { return '$' + Number(v).toFixed(2); }
+const UZS_RATE = 12800;
+function money(v) { return Math.round(Number(v) * UZS_RATE).toLocaleString('uz-UZ') + " so'm"; }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg, ms = 2600) {
   const t = document.getElementById('toast');
@@ -523,7 +524,7 @@ function openTopup() {
   openModal(`
     <div class="product-title" style="font-size:18px;margin-bottom:4px">Hisobni to'ldirish</div>
     <div class="product-sub" style="margin-bottom:14px">Karta orqali to'lov</div>
-    <div class="field"><label>Summa (USD)</label><input id="topup-amount" type="number" step="0.01" min="1" placeholder="10" /></div>
+    <div class="field"><label>Summa (so'm)</label><input id="topup-amount" type="number" step="1000" min="1000" placeholder="10000" /></div>
     <button class="btn btn-primary" id="topup-pay">To'lash</button>
     <div id="topup-result" style="margin-top:12px"></div>
   `);
@@ -535,7 +536,7 @@ function openTopup() {
       const res = document.getElementById('topup-result');
       if (res) res.innerHTML = `
         <div class="order-code">
-          Summa: ${money(amt)}<br/>
+          Summa: ${Number(amt).toLocaleString('uz-UZ')} so'm<br/>
           Karta: 9860170130162846<br/>
           Ism: Azizjon Ravshanov
         </div>
@@ -554,9 +555,9 @@ async function renderProfile(v) {
       <div class="profile-avatar">${avatar}</div>
       <div class="profile-name">${esc(u?.first_name || 'Guest')}${u?.last_name ? ' ' + esc(u.last_name) : ''}</div>
       <div class="profile-username">${u?.username ? '@' + esc(u.username) : ''}</div>
-      <div style="margin-top:12px;display:grid;gap:8px;text-align:left">
-        <div class="admin-item"><span>Telegram ID</span><span class="meta">${esc(u?.id ?? '-')}</span></div>
-        <div class="admin-item"><span>Hamyon</span><span class="meta" id="user-balance">$0.00</span></div>
+      <div class="profile-meta">
+        <div class="profile-row"><span class="label">Telegram ID</span><span class="value">${esc(u?.id ?? '-')}</span></div>
+        <div class="profile-row"><span class="label">Hamyon</span><span class="value" id="user-balance">0 so'm</span></div>
       </div>
       <button class="btn btn-primary" style="margin-top:14px" onclick="openTopup()">Hisobni to'ldirish</button>
     </div>
