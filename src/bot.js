@@ -59,7 +59,8 @@ bot.command('orders', async (ctx) => {
 });
 
 bot.command('admin', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
+  // Only the admin id may open the admin panel; others get no reply.
+  if (!isAdminCtx(ctx)) return;
   await ctx.reply('🛠 Admin panel', adminMenuKeyboard());
 });
 
