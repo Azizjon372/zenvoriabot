@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: zenvoria-bot
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: YUPAY_API_KEY
+        sync: false
+      - key: YUPAY_MERCHANT_ID
+        sync: false
+      - key: ADMIN_TELEGRAM_IDS
+        value: "5494002744"
+      - key: PUBLIC_URL
+        sync: false
