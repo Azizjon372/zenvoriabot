@@ -110,7 +110,7 @@ api.get('/brand/:slug', async (req, res) => {
       ...brand,
       products: brand.products.map(p => ({
         ...p,
-        skus: p.skus.map(s => applyOverride(s, overrides[s.sku_id])),
+        skus: p.skus.map(s => ({ ...applyOverride(s, overrides[s.sku_id]), has_override: !!overrides[s.sku_id] })),
       })),
     };
     res.json(out);

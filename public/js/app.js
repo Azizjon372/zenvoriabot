@@ -166,7 +166,10 @@ async function openBrand(slug) {
     const hero = brand.hero_image_url ? `<div class="brand-hero"><img src="${esc(brand.hero_image_url)}" alt="" onerror="this.parentElement.style.display='none'"></div>` : '';
     const productsHtml = brand.products.map(p => {
       const skus = p.skus.map(s => {
-        const price = s.kind === 'fixed' ? money(s.price_usd) : (s.kind === 'unit' ? `${money(s.unit_price_usd)}/unit` : 'Amount');
+        const hasPrice = !!s.has_override;
+        const price = hasPrice
+          ? (s.kind === 'fixed' ? money(s.price_usd) : (s.kind === 'unit' ? `${money(s.unit_price_usd)}/unit` : 'Amount'))
+          : 'Narx belgilanmagan';
         const retail = s.retail_price_usd ? `<span class="sku-retail">${money(s.retail_price_usd)}</span>` : '';
         return `<div class="sku" data-sku='${esc(JSON.stringify({sku:s,product:p,brand}))}'>
           <div>
@@ -222,20 +225,21 @@ function openOrder(brand, product, sku) {
     amountField = `<div class="field"><label>Amount (USD, ${sku.min_amount_usd}–${sku.max_amount_usd})</label><input name="amount_usd" type="number" step="0.01" min="${sku.min_amount_usd}" max="${sku.max_amount_usd}" value="${sku.min_amount_usd}" required /></div>`;
   }
 
-  const expectedPrice = sku.kind === 'fixed' ? sku.price_usd
+  const hasPrice = !!sku.has_override;
+  const expectedPrice = hasPrice ? (sku.kind === 'fixed' ? sku.price_usd
     : sku.kind === 'unit' ? (Number(sku.unit_price_usd) * (sku.min_qty || 1)).toFixed(2)
-    : (Number(sku.unit_price_usd) * Number(sku.min_amount_usd)).toFixed(2);
+    : (Number(sku.unit_price_usd) * Number(sku.min_amount_usd)).toFixed(2)) : null;
 
   openModal(`
     <div class="product-title" style="font-size:18px;margin-bottom:4px">${esc(sku.name)}</div>
     <div class="product-sub" style="margin-bottom:14px">${esc(brand.name)} · ${esc(product.name)}</div>
-    <div class="field"><label>Price</label><input value="${money(expectedPrice)}" disabled /></div>
+    <div class="field"><label>Price</label><input value="${hasPrice ? money(expectedPrice) : 'Narx belgilanmagan'}" disabled /></div>
     ${fieldsHtml}
     ${amountField}
     <div id="validate-box"></div>
     <div style="display:flex;gap:10px;margin-top:6px">
       ${fields.length ? '<button class="btn btn-secondary" id="btn-validate">Check ID</button>' : ''}
-      <button class="btn btn-primary" id="btn-order">Order now</button>
+      <button class="btn btn-primary" id="btn-order" ${hasPrice ? '' : 'disabled'}>${hasPrice ? 'Order now' : 'Narx belgilanmagan'}</button>
     </div>
   `);
 
