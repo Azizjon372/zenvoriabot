@@ -35,7 +35,7 @@ function adminMenuKeyboard() {
 
 bot.command('balance', async (ctx) => {
   const admins = (process.env.ADMIN_TELEGRAM_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!admins.includes(String(ctx.from.id))) return ctx.reply('Not allowed.');
+  if (!admins.includes(String(ctx.from.id))) return ctx.reply('Sizga taqiqlangan.');
   try {
     const axios = null;
     const yupay = require('./yupay');
@@ -46,7 +46,7 @@ bot.command('balance', async (ctx) => {
 
 bot.command('orders', async (ctx) => {
   const admins = (process.env.ADMIN_TELEGRAM_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!admins.includes(String(ctx.from.id))) return ctx.reply('Not allowed.');
+  if (!admins.includes(String(ctx.from.id))) return ctx.reply('Sizga taqiqlangan.');
   const rows = db.getAllOrders(20);
   if (!rows.length) return ctx.reply('No orders yet.');
   const lines = rows.map(r => `#${r.id} ${r.sku_name || r.sku_id} — ${r.status} — $${r.price_usd} (user ${r.telegram_user_id})`);
@@ -54,13 +54,13 @@ bot.command('orders', async (ctx) => {
 });
 
 bot.command('admin', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Not allowed.');
+  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
   await ctx.reply('🛠 Admin panel', adminMenuKeyboard());
 });
 
 // Top up a user's balance by Telegram id: /addbalance <telegram_id> <amount>
 bot.command('addbalance', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Not allowed.');
+  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
   const parts = (ctx.message.text || '').trim().split(/\s+/);
   const tid = Number(parts[1]);
   const amt = Number(parts[2]);
@@ -70,7 +70,7 @@ bot.command('addbalance', async (ctx) => {
 });
 
 bot.command('stats', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Not allowed.');
+  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
   const users = db.countUsers();
   const orders = db.countOrders();
   const byStatus = db.ordersByStatus();
@@ -87,7 +87,7 @@ bot.command('stats', async (ctx) => {
 });
 
 bot.command('users', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Not allowed.');
+  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
   const rows = db.getAllUsers(20);
   if (!rows.length) return ctx.reply('No users yet.');
   const lines = rows.map(r => `#${r.telegram_id} ${r.first_name || ''} ${r.last_name || ''} @${r.username || '-'} (${r.created_at})`);
@@ -95,7 +95,7 @@ bot.command('users', async (ctx) => {
 });
 
 bot.command('orderinfo', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Not allowed.');
+  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
   const arg = (ctx.message.text || '').split(/\s+/)[1];
   if (!arg) return ctx.reply('Usage: /orderinfo <merchant_order_id>');
   const local = db.getOrderByMerchantId(arg);
@@ -125,7 +125,7 @@ bot.command('orderinfo', async (ctx) => {
 
 // Broadcast: /broadcast <text>
 bot.command('broadcast', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Not allowed.');
+  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
   const text = (ctx.message.text || '').replace(/^\/broadcast\s*/i, '').trim();
   if (!text) return ctx.reply('Usage: /broadcast <message>');
   const users = db.getAllUsers(10000);

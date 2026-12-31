@@ -399,35 +399,34 @@ async function renderAdmin(v) {
     ]);
     const byStatus = (stats.by_status || []).map(s => `${esc(s.status || 'unknown')}: ${s.c}`).join(' · ');
     v.innerHTML = `
-      <div class="section">
-        <div class="section-title" style="margin-bottom:10px">Admin Dashboard</div>
-        <div class="product" style="font-size:13px;line-height:1.8">
-          <div>👥 Users: <b>${stats.users}</b></div>
-          <div>📦 Orders: <b>${stats.orders}</b></div>
-          <div>💵 Revenue: <b>${money(stats.revenue_usd)}</b></div>
-          <div style="color:var(--muted);font-size:12px;margin-top:4px">${byStatus}</div>
+      <div class="admin-hero">
+        <h2>🛠 Admin Panel</h2>
+        <p>Manage users, balances, prices and orders</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">👥 Users</div><div class="stat-value">${stats.users}</div></div>
+        <div class="stat-card"><div class="stat-label">📦 Orders</div><div class="stat-value">${stats.orders}</div></div>
+        <div class="stat-card"><div class="stat-label">💵 Revenue</div><div class="stat-value">${money(stats.revenue_usd)}</div></div>
+        <div class="stat-card"><div class="stat-label">📊 Status</div><div class="stat-sub">${byStatus || '—'}</div></div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-head"><div class="admin-card-title">💰 Top up balance</div><span class="admin-badge">by Telegram ID</span></div>
+        <div class="field"><label>Telegram ID</label><input class="admin-input" id="bal-tid" type="number" placeholder="5494002744" /></div>
+        <div class="field"><label>Amount (USD)</label><input class="admin-input" id="bal-amt" type="number" step="0.01" placeholder="10" /></div>
+        <button class="admin-btn admin-btn-primary" id="bal-btn" style="width:100%">Add balance</button>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-head"><div class="admin-card-title">🏷 Product prices</div><span class="admin-badge">editable</span></div>
+        <div id="prod-list" class="admin-list"></div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-head"><div class="admin-card-title">👥 Recent users</div></div>
+        <div class="admin-list">
+          ${(users || []).slice(0, 15).map(u => `<div class="admin-item"><span>#${esc(u.telegram_id)} ${esc(u.first_name || '')}</span><span class="meta">@${esc(u.username || '-')}</span></div>`).join('') || '<div class="empty">No users</div>'}
         </div>
       </div>
-      <div class="section">
-        <div class="section-head"><div class="section-title">Top up balance</div></div>
-        <div class="product">
-          <div class="field"><label>Telegram ID</label><input id="bal-tid" type="number" placeholder="5494002744" /></div>
-          <div class="field"><label>Amount (USD)</label><input id="bal-amt" type="number" step="0.01" placeholder="10" /></div>
-          <button class="btn btn-primary" id="bal-btn">Add balance</button>
-        </div>
-      </div>
-      <div class="section">
-        <div class="section-head"><div class="section-title">Product prices</div></div>
-        <div id="prod-list"></div>
-      </div>
-      <div class="section">
-        <div class="section-head"><div class="section-title">Recent users</div></div>
-        <div class="product" style="font-size:12px;line-height:1.7">
-          ${(users || []).slice(0, 15).map(u => `<div>#${esc(u.telegram_id)} ${esc(u.first_name || '')} @${esc(u.username || '-')}</div>`).join('') || '<div class="empty">No users</div>'}
-        </div>
-      </div>
-      <div class="section">
-        <div class="section-title" style="margin-bottom:10px">Recent orders</div>
+      <div class="admin-card">
+        <div class="admin-card-head"><div class="admin-card-title">📦 Recent orders</div></div>
         ${(orders || []).slice(0, 20).map(orderCard).join('') || '<div class="empty"><p>No orders</p></div>'}
       </div>
     `;
@@ -452,10 +451,16 @@ async function renderAdmin(v) {
       prodList.innerHTML = (products || []).map(p => {
         const val = p.sku_kind === 'unit' || p.sku_kind === 'amount' ? (p.unit_price_usd || '') : (p.price_usd || '');
         const label = p.sku_kind === 'unit' || p.sku_kind === 'amount' ? 'Unit price (USD)' : 'Price (USD)';
-        return `<div class="product" style="margin-bottom:8px">
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">${esc(p.brand_name)} · ${esc(p.product_name)} · ${esc(p.sku_name)}${p.has_override ? ' ✏️' : ''}</div>
-          <div class="field"><label>${label}</label><input type="number" step="0.000001" data-sku="${esc(p.sku_id)}" data-kind="${esc(p.sku_kind)}" value="${esc(val)}" /></div>
-          <button class="btn btn-secondary" data-save="${esc(p.sku_id)}">Save price</button>
+        return `<div class="admin-item" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span style="font-weight:600">${esc(p.brand_name)} · ${esc(p.product_name)}</span>
+            ${p.has_override ? '<span class="admin-badge">edited</span>' : ''}
+          </div>
+          <div style="font-size:11px;color:var(--muted)">${esc(p.sku_name)} · ${esc(p.sku_kind)}</div>
+          <div class="admin-row">
+            <input class="admin-input" type="number" step="0.000001" data-sku="${esc(p.sku_id)}" data-kind="${esc(p.sku_kind)}" value="${esc(val)}" placeholder="${label}" />
+            <button class="admin-btn admin-btn-primary" data-save="${esc(p.sku_id)}">Save</button>
+          </div>
         </div>`;
       }).join('');
       prodList.querySelectorAll('[data-save]').forEach(btn => {
