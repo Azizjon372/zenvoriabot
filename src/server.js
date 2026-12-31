@@ -9,9 +9,11 @@ const db = require('./db');
 const admin = require('./admin');
 
 const app = express();
+const fs = require('fs');
+const bot = require('./bot');
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '10mb' }));
 
 // ---- Telegram initData validation ----
 function validateInitData(initData) {
@@ -178,6 +180,29 @@ api.get('/orders', (req, res) => {
     ...r,
     delivery: r.delivery_json ? JSON.parse(r.delivery_json) : null,
   })));
+});
+
+api.post('/topup/receipt', async (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  const { amount, image_base64 } = req.body || {};
+  if (!image_base64) return res.status(400).json({ error: 'image required' });
+  try {
+    const base64 = String(image_base64).replace(/^data:image\/\w+;base64,/, '');
+    const buf = Buffer.from(base64, 'base64');
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    fs.mkdirSync(uploadsDir, { recursive: true });
+    const filename = `receipt_${user.id}_${Date.now()}.jpg`;
+    const filePath = path.join(uploadsDir, filename);
+    fs.writeFileSync(filePath, buf);
+    db.saveTopupReceipt({ telegram_user_id: user.id, amount_usd: Number(amount) || 0, file_path: filePath });
+    const admins = (process.env.ADMIN_TELEGRAM_IDS || '5494002744').split(',').map(s => s.trim()).filter(Boolean);
+    for (const aid of admins) {
+      try { await bot.telegram.sendPhoto(Number(aid), { source: buf }, { caption: `Top-up receipt\nUser: ${user.id}\nAmount: ${amount}` }); }
+      catch (e) { console.error('notify admin failed', e.message); }
+    }
+    res.json({ ok: true, file: filename });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 api.get('/balance', (req, res) => {

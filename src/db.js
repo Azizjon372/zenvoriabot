@@ -34,6 +34,13 @@ CREATE TABLE IF NOT EXISTS price_overrides (
   updated_at TEXT DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(telegram_user_id);
+CREATE TABLE IF NOT EXISTS topup_receipts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  telegram_user_id INTEGER,
+  amount_usd REAL,
+  file_path TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
 `);
 // Migrations for older databases
 try { db.exec('ALTER TABLE users ADD COLUMN balance_usd REAL DEFAULT 0'); } catch (e) {}
@@ -101,6 +108,12 @@ module.exports = {
     db.prepare(`INSERT INTO users (telegram_id, balance_usd) VALUES (?, ?)
       ON CONFLICT(telegram_id) DO UPDATE SET balance_usd = ?`).run(id, amount, amount);
     return this.getUserBalance(id);
+  },
+  saveTopupReceipt(r) {
+    db.prepare('INSERT INTO topup_receipts (telegram_user_id, amount_usd, file_path) VALUES (?,?,?)').run(r.telegram_user_id, r.amount_usd, r.file_path);
+  },
+  getTopupReceipts(limit = 50) {
+    return db.prepare('SELECT * FROM topup_receipts ORDER BY id DESC LIMIT ?').all(limit);
   },
   getPriceOverrides() {
     return db.prepare('SELECT * FROM price_overrides').all();

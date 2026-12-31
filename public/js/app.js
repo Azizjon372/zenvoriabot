@@ -540,8 +540,38 @@ function openTopup() {
           Karta: 9860170130162846<br/>
           Ism: Azizjon Ravshanov
         </div>
-        <p style="font-size:12px;color:var(--muted);margin-top:8px">To'lov qilgach admin balansingizni to'ldiradi.</p>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px">To'lov qilgach chek rasmini yuklang.</p>
+        <div style="margin-top:10px">
+          <input type="file" id="topup-file" accept="image/*" />
+          <div id="topup-preview"></div>
+          <button class="btn btn-secondary" id="topup-upload" style="margin-top:8px">Rasm yuklash</button>
+        </div>
       `;
+      const fileInput = document.getElementById('topup-file');
+      const preview = document.getElementById('topup-preview');
+      if (fileInput && preview) {
+        fileInput.addEventListener('change', () => {
+          const f = fileInput.files && fileInput.files[0];
+          if (!f) return;
+          if (f.size > 2 * 1024 * 1024) { toast('Rasm 2MB dan kichik bo\'lsin'); fileInput.value = ''; return; }
+          const reader = new FileReader();
+          reader.onload = () => { preview.innerHTML = `<img src="${reader.result}" style="max-width:100%;border-radius:12px;margin-top:8px" />`; preview.dataset.base64 = reader.result; };
+          reader.readAsDataURL(f);
+        });
+      }
+      const uploadBtn = document.getElementById('topup-upload');
+      if (uploadBtn) {
+        uploadBtn.addEventListener('click', async () => {
+          const base64 = preview ? preview.dataset.base64 : '';
+          if (!base64) { toast('Rasm tanlang'); return; }
+          uploadBtn.disabled = true; uploadBtn.textContent = 'Yuklanmoqda...';
+          try {
+            await api('/topup/receipt', { method: 'POST', body: JSON.stringify({ amount: amt, image_base64: base64 }) });
+            toast('Rasm yuborildi ✅');
+          } catch (e) { toast(e.message); }
+          finally { uploadBtn.disabled = false; uploadBtn.textContent = 'Rasm yuklash'; }
+        });
+      }
     });
   }
 }
