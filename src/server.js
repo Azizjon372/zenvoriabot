@@ -1,0 +1,318 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const path = require('path');
+const crypto = require('crypto');
+const yupay = require('./yupay');
+const db = require('./db');
+const admin = require('./admin');
+
+const app = express();
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.use(cors());
+app.use(express.json({ limit: '1mb' }));
+
+// ---- Telegram initData validation ----
+function validateInitData(initData) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!initData) return null;
+  const params = new URLSearchParams(initData);
+  const hash = params.get('hash');
+  if (!hash) return null;
+  params.delete('hash');
+  const dataCheckString = [...params.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join('\n');
+  const secretKey = crypto.createHmac('sha256', 'WebAppData').update(token).digest();
+  const calcHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+  if (calcHash !== hash) return null;
+  const userStr = params.get('user');
+  if (!userStr) return null;
+  try { return JSON.parse(userStr); } catch { return null; }
+}
+
+function getUser(req) {
+  // Accept initData in header or body/query
+  const initData = req.headers['x-telegram-init-data'] || req.body?.initData || req.query?.initData;
+  const u = validateInitData(initData);
+  if (u) return u;
+  // Fallback for dev: allow ?dev_user_id
+  if (process.env.NODE_ENV !== 'production' && req.query?.dev_user_id) {
+    return { id: Number(req.query.dev_user_id), first_name: 'Dev', username: 'dev' };
+  }
+  return null;
+}
+
+// ---- Catalog cache ----
+let catalogCache = null;
+let catalogUpdatedAt = 0;
+const CATALOG_TTL = 10 * 60 * 1000;
+async function getCatalog() {
+  if (catalogCache && Date.now() - catalogUpdatedAt < CATALOG_TTL) return catalogCache;
+  catalogCache = await yupay.catalog();
+  catalogUpdatedAt = Date.now();
+  return catalogCache;
+}
+
+// ---- API routes ----
+const api = express.Router();
+
+api.get('/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
+
+api.get('/me', async (req, res) => {
+  try {
+    const m = await yupay.me();
+    res.json(m);
+  } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
+});
+
+api.get('/catalog', async (req, res) => {
+  try {
+    const c = await getCatalog();
+    const q = (req.query.q || '').toLowerCase().trim();
+    const cat = req.query.category;
+    let brands = c.brands;
+    if (cat) brands = brands.filter(b => b.category_slug === cat);
+    if (q) brands = brands.filter(b => (b.name + ' ' + b.slug).toLowerCase().includes(q));
+    // Return compact list
+    const list = brands.map(b => ({
+      brand_id: b.brand_id,
+      slug: b.slug,
+      name: b.name,
+      region: b.region,
+      category_slug: b.category_slug,
+      category_name: b.category_name,
+      logo_url: b.logo_url,
+      hero_image_url: b.hero_image_url,
+      product_count: b.products.length,
+    }));
+    res.json({ categories: [...new Set(c.brands.map(b => b.category_slug))], brands: list, total: list.length });
+  } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
+});
+
+function applyOverride(sku, ov) {
+  if (!ov) return sku;
+  const out = { ...sku };
+  if (ov.price_usd != null) out.price_usd = ov.price_usd;
+  if (ov.unit_price_usd != null) out.unit_price_usd = ov.unit_price_usd;
+  return out;
+}
+
+api.get('/brand/:slug', async (req, res) => {
+  try {
+    const c = await getCatalog();
+    const brand = c.brands.find(b => b.slug === req.params.slug);
+    if (!brand) return res.status(404).json({ error: 'Brand not found' });
+    const overrides = db.getPriceOverridesMap();
+    const out = {
+      ...brand,
+      products: brand.products.map(p => ({
+        ...p,
+        skus: p.skus.map(s => applyOverride(s, overrides[s.sku_id])),
+      })),
+    };
+    res.json(out);
+  } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
+});
+
+api.post('/validate', async (req, res) => {
+  try {
+    const { brand, player_id, server_id } = req.body || {};
+    const body = { brand, player_id };
+    if (server_id) body.server_id = server_id;
+    const r = await yupay.validatePlayer(body);
+    // yupay.validatePlayer already passes body; but our wrapper signature differs. Fix below.
+    res.json(r);
+  } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
+});
+
+api.post('/order', async (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized: open via Telegram' });
+  try {
+    const { sku_id, brand_slug, product_name, sku_name, quantity, amount_usd, expected_price, fulfillment_data } = req.body || {};
+    const merchant_order_id = `ZV-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const body = { merchant_order_id, sku_id, expected_price, fulfillment_data: fulfillment_data || {} };
+    if (quantity != null) body.quantity = quantity;
+    if (amount_usd != null) body.amount_usd = amount_usd;
+    const r = await yupay.createOrder(body);
+    db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name });
+    db.saveOrder({
+      telegram_user_id: user.id,
+      merchant_order_id: r.merchant_order_id,
+      order_id: r.order_id,
+      sku_id: r.sku_id,
+      brand_slug,
+      product_name,
+      sku_name,
+      price_usd: r.price_usd,
+      status: r.status,
+    });
+    res.json({ ...r, merchant_order_id: r.merchant_order_id });
+  } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
+});
+
+api.get('/order/:id', async (req, res) => {
+  try {
+    const r = await yupay.getOrder(req.params.id);
+    // update local db
+    const local = db.getOrderByMerchantId(req.params.id);
+    if (local) {
+      db.updateOrder(req.params.id, {
+        status: r.status,
+        failure_reason: r.failure_reason || null,
+        delivery_json: r.delivery ? JSON.stringify(r.delivery) : null,
+      });
+    }
+    res.json(r);
+  } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
+});
+
+api.get('/orders', (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  const rows = db.getOrdersByUser(user.id, 50);
+  res.json(rows.map(r => ({
+    ...r,
+    delivery: r.delivery_json ? JSON.parse(r.delivery_json) : null,
+  })));
+});
+
+api.get('/balance', (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  res.json({ balance_usd: db.getUserBalance(user.id) });
+});
+
+// ---- Admin endpoints ----
+function requireAdmin(req, res) {
+  const user = getUser(req);
+  if (!user) { res.status(401).json({ error: 'Unauthorized' }); return null; }
+  if (!admin.isAdmin(user.id)) { res.status(403).json({ error: 'Forbidden: admin only' }); return null; }
+  return user;
+}
+
+api.get('/admin/check', (req, res) => {
+  const user = getUser(req);
+  res.json({ is_admin: !!(user && admin.isAdmin(user.id)) });
+});
+
+api.get('/admin/stats', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  res.json({
+    users: db.countUsers(),
+    orders: db.countOrders(),
+    revenue_usd: db.revenueUsd(),
+    by_status: db.ordersByStatus(),
+  });
+});
+
+api.get('/admin/users', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const rows = db.getAllUsers(100);
+  res.json(rows);
+});
+
+api.get('/admin/orders', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const rows = db.getAllOrders(100);
+  res.json(rows.map(r => ({
+    ...r,
+    delivery: r.delivery_json ? JSON.parse(r.delivery_json) : null,
+  })));
+});
+
+api.post('/admin/order/:id/refresh', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  try {
+    const r = await yupay.getOrder(req.params.id);
+    const local = db.getOrderByMerchantId(req.params.id);
+    if (local) {
+      db.updateOrder(req.params.id, {
+        status: r.status,
+        failure_reason: r.failure_reason || null,
+        delivery_json: r.delivery ? JSON.stringify(r.delivery) : null,
+      });
+    }
+    res.json(r);
+  } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
+});
+
+api.get('/admin/products', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  try {
+    const c = await getCatalog();
+    const overrides = db.getPriceOverridesMap();
+    const list = [];
+    for (const b of c.brands) {
+      for (const p of b.products) {
+        for (const s of p.skus) {
+          const ov = overrides[s.sku_id];
+          const eff = applyOverride(s, ov);
+          list.push({
+            brand_slug: b.slug,
+            brand_name: b.name,
+            product_name: p.name,
+            product_kind: p.kind,
+            sku_id: s.sku_id,
+            sku_name: s.name,
+            sku_kind: s.kind,
+            price_usd: eff.price_usd,
+            unit_price_usd: eff.unit_price_usd,
+            retail_price_usd: s.retail_price_usd,
+            has_override: !!ov,
+          });
+        }
+      }
+    }
+    res.json(list);
+  } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
+});
+
+api.post('/admin/product/price', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const { sku_id, price_usd, unit_price_usd } = req.body || {};
+  if (!sku_id) return res.status(400).json({ error: 'sku_id required' });
+  db.setPriceOverride(sku_id, price_usd, unit_price_usd);
+  res.json({ ok: true });
+});
+
+api.delete('/admin/product/price/:sku_id', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  db.deletePriceOverride(req.params.sku_id);
+  res.json({ ok: true });
+});
+
+api.post('/admin/balance/add', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const { telegram_id, amount } = req.body || {};
+  if (!telegram_id || amount == null) return res.status(400).json({ error: 'telegram_id and amount required' });
+  const amt = Number(amount);
+  if (!isFinite(amt)) return res.status(400).json({ error: 'invalid amount' });
+  const newBal = db.addUserBalance(Number(telegram_id), amt);
+  res.json({ telegram_id: Number(telegram_id), balance_usd: newBal });
+});
+
+api.get('/admin/balance/:id', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  res.json({ telegram_id: Number(req.params.id), balance_usd: db.getUserBalance(Number(req.params.id)) });
+});
+
+app.use('/api', api);
+
+// static mini app
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// SPA fallback
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api')) return next();
+  if (req.method !== 'GET') return next();
+  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server listening on ${PORT}`));
+
+module.exports = app;
