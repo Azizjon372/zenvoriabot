@@ -59,7 +59,7 @@ async function getCatalog() {
 // ---- API routes ----
 const api = express.Router();
 
-api.get('/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
+api.get('/health', (req, res) => res.json({ ok: true, time: new Date().toISOString(), hasYupayKey: !!process.env.YUPAY_API_KEY, hasBotToken: !!process.env.TELEGRAM_BOT_TOKEN, publicUrl: process.env.PUBLIC_URL || null }));
 
 api.get('/me', async (req, res) => {
   try {
