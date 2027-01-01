@@ -1919,9 +1919,15 @@ def build_user_router() -> Router:
 # 9. FASTAPI MINI APP SERVER
 # ==============================================================================
 def validate_init_data(init_data: str) -> Optional[Dict[str, Any]]:
-    if not TELEGRAM_BOT_TOKEN or not init_data:
+    tokens = [t.strip() for t in (TELEGRAM_BOT_TOKEN, ADMIN_BOT_TOKEN) if t and t.strip()]
+    if not tokens or not init_data:
         return None
-    pairs = parse_qsl(init_data, keep_blank_values=True)
+    raw = init_data.strip().lstrip("#")
+    if "tgWebAppData=" in raw:
+        outer = dict(parse_qsl(raw, keep_blank_values=True))
+        if outer.get("tgWebAppData"):
+            raw = outer["tgWebAppData"]
+    pairs = parse_qsl(raw, keep_blank_values=True)
     received_hash = None
     filtered: List[Tuple[str, str]] = []
     for k, v in pairs:
@@ -1929,13 +1935,18 @@ def validate_init_data(init_data: str) -> Optional[Dict[str, Any]]:
             received_hash = v
         else:
             filtered.append((k, v))
-    if not received_hash:
+    if not received_hash or not re.fullmatch(r"[0-9a-fA-F]+", received_hash):
         return None
     filtered.sort(key=lambda item: item[0])
     check_string = "\n".join(f"{k}={v}" for k, v in filtered)
-    secret_key = hmac.new(b"WebAppData", TELEGRAM_BOT_TOKEN.encode(), hashlib.sha256).digest()
-    calc_hash = hmac.new(secret_key, check_string.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(calc_hash, received_hash):
+    matched = False
+    for token in dict.fromkeys(tokens):
+        secret_key = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
+        calc_hash = hmac.new(secret_key, check_string.encode(), hashlib.sha256).hexdigest()
+        if hmac.compare_digest(calc_hash, received_hash.lower()):
+            matched = True
+            break
+    if not matched:
         return None
     user_json = dict(filtered).get("user")
     if not user_json:
@@ -1947,18 +1958,25 @@ def validate_init_data(init_data: str) -> Optional[Dict[str, Any]]:
 
 
 def get_request_user(request: Request, body: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
-    init_data = (
-        request.headers.get("x-telegram-init-data")
-        or (body.get("initData") if isinstance(body, dict) else None)
-        or request.query_params.get("initData")
-        or ""
-    )
+    auth = (request.headers.get("authorization") or "").strip()
+    if re.match(r"^tma\s+", auth, re.IGNORECASE):
+        init_data = re.sub(r"^tma\s+", "", auth, flags=re.IGNORECASE).strip()
+    else:
+        init_data = (
+            request.headers.get("x-telegram-init-data")
+            or request.headers.get("x-tg-init-data")
+            or (body.get("initData") if isinstance(body, dict) else None)
+            or request.query_params.get("initData")
+            or ""
+        )
     user = validate_init_data(init_data)
     if user:
         return user
     if not IS_PROD and request.query_params.get("dev_user_id"):
         try:
-            return {"id": int(request.query_params["dev_user_id"]), "first_name": "Dev", "username": "dev"}
+            uid = int(request.query_params["dev_user_id"])
+            if uid > 0:
+                return {"id": uid, "first_name": "Dev", "username": "dev"}
         except ValueError:
             return None
     return None
@@ -1990,7 +2008,7 @@ app.add_middleware(
     allow_origins=_allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Telegram-Init-Data"],
+    allow_headers=["Content-Type", "X-Telegram-Init-Data", "X-Tg-Init-Data", "Authorization"],
 )
 
 

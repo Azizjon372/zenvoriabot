@@ -377,16 +377,69 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- API helpers ----------
-async function api(path, opts = {}) {
+function getInitData() {
+  const fromTg = window.Telegram?.WebApp?.initData || '';
+  if (fromTg) {
+    state.initData = fromTg;
+    try { sessionStorage.setItem('zenvoria_init_data', fromTg); } catch {}
+    return fromTg;
+  }
+  try {
+    const hash = window.location.hash ? window.location.hash.slice(1) : '';
+    if (hash) {
+      const hp = new URLSearchParams(hash);
+      const val = hp.get('tgWebAppData');
+      if (val) {
+        state.initData = val;
+        sessionStorage.setItem('zenvoria_init_data', val);
+        return val;
+      }
+    }
+    const sp = new URLSearchParams(window.location.search);
+    const sval = sp.get('tgWebAppData');
+    if (sval) {
+      state.initData = sval;
+      sessionStorage.setItem('zenvoria_init_data', sval);
+      return sval;
+    }
+    const saved = sessionStorage.getItem('zenvoria_init_data');
+    if (saved) {
+      state.initData = saved;
+      return saved;
+    }
+  } catch {}
+  return state.initData || '';
+}
+
+function parseUserFromInitData(initData) {
+  if (!initData) return null;
+  try {
+    const raw = new URLSearchParams(initData).get('user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function api(path, opts = {}, _retried = false) {
   const headers = { 'Content-Type': 'application/json' };
+  const initData = getInitData();
   let url = API + path;
-  if (state.initData) {
-    headers['X-Telegram-Init-Data'] = state.initData;
+  if (initData) {
+    headers['X-Telegram-Init-Data'] = initData;
+    headers['Authorization'] = `tma ${initData}`;
   } else if (state.user?.id) {
     const sep = url.includes('?') ? '&' : '?';
     url += `${sep}dev_user_id=${encodeURIComponent(state.user.id)}`;
   }
   const res = await fetch(url, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });
+  if (res.status === 401 && !_retried) {
+    const fresh = window.Telegram?.WebApp?.initData || '';
+    if (fresh && fresh !== initData) {
+      state.initData = fresh;
+      return api(path, opts, true);
+    }
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || data.detail || `HTTP ${res.status}`);
   return data;
@@ -1055,16 +1108,18 @@ async function renderProfile(v) {
 
 // ---------- Init ----------
 function initUser() {
-  if (tg?.initDataUnsafe?.user) {
-    state.user = tg.initDataUnsafe.user;
+  const initData = getInitData();
+  const u = window.Telegram?.WebApp?.initDataUnsafe?.user || parseUserFromInitData(initData);
+  if (u) {
+    state.user = u;
     const av = document.getElementById('user-avatar');
-    if (state.user.photo_url) av.innerHTML = `<img src="${esc(state.user.photo_url)}" alt="">`;
-    else av.textContent = (state.user.first_name || 'U')[0];
+    if (u.photo_url) av.innerHTML = `<img src="${esc(u.photo_url)}" alt="">`;
+    else av.textContent = (u.first_name || 'U')[0];
   } else {
     state.user = { id: 1, first_name: 'Dev', username: 'dev' };
     document.getElementById('user-avatar').textContent = 'D';
   }
-  state.initData = tg?.initData || '';
+  state.initData = initData;
 }
 
 async function syncLangFromServer() {

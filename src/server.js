@@ -19,44 +19,94 @@ const allowedOrigins = new Set();
 if (process.env.PUBLIC_URL) {
   try { allowedOrigins.add(new URL(process.env.PUBLIC_URL).origin); } catch {}
 }
-app.use(cors({
-  origin(origin, cb) {
-    if (!origin || allowedOrigins.has(origin)) return cb(null, true);
-    return cb(null, false);
-  },
+app.use(cors((req, cb) => {
+  const origin = req.headers.origin;
+  if (!origin) return cb(null, { origin: true });
+  if (allowedOrigins.has(origin)) return cb(null, { origin: true });
+  try {
+    const reqHost = req.headers['x-forwarded-host'] || req.headers.host;
+    if (reqHost && new URL(origin).host === String(reqHost).split(',')[0].trim()) {
+      return cb(null, { origin: true });
+    }
+  } catch {}
+  return cb(null, { origin: false });
 }));
 app.use(express.json({ limit: '10mb' }));
 
 // ---- Telegram initData validation ----
+function getBotTokens() {
+  const raw = [process.env.TELEGRAM_BOT_TOKEN, process.env.ADMIN_BOT_TOKEN];
+  return [...new Set(raw.map(t => String(t || '').trim()).filter(Boolean))];
+}
+
 function validateInitData(initData) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token || !initData) return null;
-  const params = new URLSearchParams(initData);
+  if (!initData || typeof initData !== 'string') return { user: null, reason: 'missing_init_data' };
+  const tokens = getBotTokens();
+  if (!tokens.length) return { user: null, reason: 'missing_bot_token' };
+
+  let raw = initData.trim();
+  if (raw.startsWith('#')) raw = raw.slice(1);
+  if (raw.includes('tgWebAppData=')) {
+    const outer = new URLSearchParams(raw);
+    if (outer.get('tgWebAppData')) raw = outer.get('tgWebAppData');
+  }
+
+  const params = new URLSearchParams(raw);
   const hash = params.get('hash');
-  if (!hash) return null;
+  if (!hash || !/^[0-9a-fA-F]+$/.test(hash)) return { user: null, reason: 'missing_or_bad_hash' };
   params.delete('hash');
+
+  // Telegram spec requires lexicographical (ASCII code-point) key sort, not localeCompare.
   const dataCheckString = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([k, v]) => `${k}=${v}`)
     .join('\n');
-  const secretKey = crypto.createHmac('sha256', 'WebAppData').update(token).digest();
-  const calcHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
-  const a = Buffer.from(calcHash, 'hex');
-  const b = Buffer.from(hash, 'hex');
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+
+  const hashBuf = Buffer.from(hash, 'hex');
+  let matched = false;
+  for (const token of tokens) {
+    const secretKey = crypto.createHmac('sha256', 'WebAppData').update(token).digest();
+    const calcHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+    const calcBuf = Buffer.from(calcHash, 'hex');
+    if (calcBuf.length === hashBuf.length && crypto.timingSafeEqual(calcBuf, hashBuf)) {
+      matched = true;
+      break;
+    }
+  }
+  if (!matched) return { user: null, reason: 'hash_mismatch' };
+
   const userStr = params.get('user');
-  if (!userStr) return null;
-  try { return JSON.parse(userStr); } catch { return null; }
+  if (!userStr) return { user: null, reason: 'missing_user_field' };
+  try {
+    return { user: JSON.parse(userStr), reason: null };
+  } catch {
+    return { user: null, reason: 'invalid_user_json' };
+  }
+}
+
+function extractInitData(req) {
+  const auth = String(req.headers.authorization || '').trim();
+  if (/^tma\s+/i.test(auth)) return auth.replace(/^tma\s+/i, '').trim();
+  return req.headers['x-telegram-init-data']
+    || req.headers['x-tg-init-data']
+    || req.body?.initData
+    || req.query?.initData
+    || '';
 }
 
 function getUser(req) {
-  // Accept initData in header or body/query
-  const initData = req.headers['x-telegram-init-data'] || req.body?.initData || req.query?.initData;
-  const u = validateInitData(initData);
-  if (u) return u;
-  // Fallback for dev: allow ?dev_user_id
+  const initData = extractInitData(req);
+  if (initData) {
+    const { user, reason } = validateInitData(initData);
+    if (user) return user;
+    console.warn(`[auth] Rejected initData on ${req.method} ${req.path}: ${reason}`);
+  }
+  // Fallback for dev: allow ?dev_user_id only outside production
   if (process.env.NODE_ENV !== 'production' && req.query?.dev_user_id) {
-    return { id: Number(req.query.dev_user_id), first_name: 'Dev', username: 'dev' };
+    const id = Number(req.query.dev_user_id);
+    if (Number.isFinite(id) && id > 0) {
+      return { id, first_name: 'Dev', username: 'dev' };
+    }
   }
   return null;
 }
