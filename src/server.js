@@ -115,11 +115,41 @@ function getUser(req) {
 let catalogCache = null;
 let catalogUpdatedAt = 0;
 const CATALOG_TTL = 10 * 60 * 1000;
-async function getCatalog() {
-  if (catalogCache && Date.now() - catalogUpdatedAt < CATALOG_TTL) return catalogCache;
+async function getCatalog({ fresh = false } = {}) {
+  if (!fresh && catalogCache && Date.now() - catalogUpdatedAt < CATALOG_TTL) return catalogCache;
   catalogCache = await yupay.catalog();
   catalogUpdatedAt = Date.now();
   return catalogCache;
+}
+
+async function findCatalogSku(skuId, { fresh = false } = {}) {
+  if (!skuId) return null;
+  const c = await getCatalog({ fresh });
+  for (const b of c.brands || []) {
+    for (const p of b.products || []) {
+      for (const s of p.skus || []) {
+        if (s.sku_id === skuId) return s;
+      }
+    }
+  }
+  return null;
+}
+
+function computeYupayExpectedPrice(rawSku, { quantity, amount_usd }) {
+  if (!rawSku) return undefined;
+  if (rawSku.kind === 'unit' && quantity != null) {
+    return toTwoDecimals(Number(rawSku.unit_price_usd) * Number(quantity));
+  }
+  if (rawSku.kind === 'amount' && amount_usd != null) {
+    return toTwoDecimals(Number(rawSku.unit_price_usd) * Number(amount_usd));
+  }
+  return toTwoDecimals(rawSku.price_usd);
+}
+
+function isPriceMovedError(err) {
+  const msg = String(err?.message || '').toLowerCase();
+  const detail = String(err?.data?.detail || err?.data?.title || err?.data?.error || '').toLowerCase();
+  return /price has moved|price.?changed|price.?mismatch/.test(`${msg} ${detail}`);
 }
 
 // ---- API routes ----
@@ -137,6 +167,16 @@ api.get('/health', (req, res) => res.json({
   mongoError: db.isMongoConnected() ? db.getMongoMeta().writeError : db.getLastMongoError(),
   publicUrl: process.env.PUBLIC_URL || null,
 }));
+
+api.use(async (req, res, next) => {
+  if (req.path === '/health') return next();
+  if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+    await db.initMongo();
+  } else if (db.isMongoConnected() && (req.method === 'GET' || req.path.startsWith('/admin'))) {
+    await db.syncFromMongo();
+  }
+  next();
+});
 
 api.get('/me', async (req, res) => {
   try {
@@ -229,12 +269,39 @@ api.post('/order', async (req, res) => {
     const { sku_id, brand_slug, product_name, sku_name, quantity, amount_usd, expected_price, fulfillment_data } = req.body || {};
     const merchant_order_id = `ZV-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const body = { merchant_order_id, sku_id, fulfillment_data: fulfillment_data || {} };
-    const normPrice = toTwoDecimals(expected_price);
-    if (normPrice !== undefined) body.expected_price = normPrice;
     if (quantity != null) body.quantity = quantity;
     const normAmt = toTwoDecimals(amount_usd);
     if (normAmt !== undefined) body.amount_usd = normAmt;
-    const r = await yupay.createOrder(body);
+
+    // Always use YuPay's live wholesale SKU price for expected_price (never the admin's retail override).
+    let rawSku = await findCatalogSku(sku_id);
+    if (!rawSku) rawSku = await findCatalogSku(sku_id, { fresh: true });
+    const yupayExpected = computeYupayExpectedPrice(rawSku, { quantity, amount_usd: normAmt });
+    if (yupayExpected !== undefined) {
+      body.expected_price = yupayExpected;
+    } else {
+      const normFallback = toTwoDecimals(expected_price);
+      if (normFallback !== undefined) body.expected_price = normFallback;
+    }
+
+    let r;
+    try {
+      r = await yupay.createOrder(body);
+    } catch (firstErr) {
+      if (!isPriceMovedError(firstErr)) throw firstErr;
+      const freshSku = await findCatalogSku(sku_id, { fresh: true });
+      const errPrice = toTwoDecimals(
+        firstErr?.data?.current_price_usd ?? firstErr?.data?.price_usd ?? firstErr?.data?.expected_price
+      );
+      const retryPrice = computeYupayExpectedPrice(freshSku, { quantity, amount_usd: normAmt }) ?? errPrice;
+      if (retryPrice !== undefined) {
+        body.expected_price = retryPrice;
+      } else {
+        delete body.expected_price;
+      }
+      r = await yupay.createOrder(body);
+    }
+
     db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name });
     db.saveOrder({
       telegram_user_id: user.id,

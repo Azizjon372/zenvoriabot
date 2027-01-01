@@ -659,10 +659,27 @@ def close_mongo() -> None:
     _mongo_ready = False
 
 
+def _normalize_mongo_uri(raw: str) -> str:
+    uri = (raw or "").strip()
+    if (uri.startswith('"') and uri.endswith('"')) or (uri.startswith("'") and uri.endswith("'")):
+        uri = uri[1:-1].strip()
+    return uri
+
+
+def _sanitize_mongo_err(err: Any) -> str:
+    msg = re.sub(r"mongodb(\+srv)?://[^\s'\"]+", "[URI]", str(err or "unknown"), flags=re.IGNORECASE)
+    msg = re.sub(r"://[^@\s]+@", "://[REDACTED]@", msg)
+    return msg[:200]
+
+
 def _init_mongo() -> bool:
     global _mongo_client, _mongo_db, _mongo_ready
-    if not MONGODB_URI:
+    uri = _normalize_mongo_uri(MONGODB_URI)
+    if not uri:
         print("[db] MONGODB_URI not set — using local SQLite data.db.")
+        return False
+    if not (uri.startswith("mongodb://") or uri.startswith("mongodb+srv://")):
+        print("[db] MONGODB_URI must start with mongodb:// or mongodb+srv:// — using local SQLite data.db.")
         return False
     if MongoClient is None:
         print("[db] pymongo not installed — using local SQLite data.db.")
@@ -670,9 +687,9 @@ def _init_mongo() -> bool:
     if _mongo_ready:
         return True
     try:
-        client = MongoClient(MONGODB_URI, serverSelectionTimeoutMS=10000)
+        client = MongoClient(uri, serverSelectionTimeoutMS=10000)
         client.admin.command("ping")
-        db_name = _extract_mongo_db_name(MONGODB_URI)
+        db_name = _extract_mongo_db_name(uri)
         mdb = client[db_name]
         mdb["users"].create_index([("telegram_id", ASCENDING)], unique=True)
         mdb["orders"].create_index([("merchant_order_id", ASCENDING)], unique=True)
@@ -691,7 +708,11 @@ def _init_mongo() -> bool:
         )
         return True
     except Exception as e:
-        print(f"[db] MongoDB connection failed — falling back to SQLite data.db: {e}")
+        safe_msg = _sanitize_mongo_err(e)
+        if re.search(r"alert number 80|tlsv1 alert internal error", safe_msg, re.IGNORECASE):
+            print("[db] MongoDB Atlas rejected TLS handshake (SSL alert 80). Add 0.0.0.0/0 in Atlas Network Access.")
+        else:
+            print(f"[db] MongoDB connection failed — falling back to SQLite data.db: {safe_msg}")
         close_mongo()
         return False
 
@@ -1288,9 +1309,9 @@ async def yupay_me() -> Any:
     return await yupay_request("/merchant/v1/me")
 
 
-async def yupay_catalog() -> Dict[str, Any]:
+async def yupay_catalog(fresh: bool = False) -> Dict[str, Any]:
     global _catalog_cache, _catalog_updated_at
-    if _catalog_cache is not None and (time.time() - _catalog_updated_at) < CATALOG_TTL:
+    if not fresh and _catalog_cache is not None and (time.time() - _catalog_updated_at) < CATALOG_TTL:
         return _catalog_cache
     if not YUPAY_API_KEY and CATALOG_FILE.exists():
         _catalog_cache = json.loads(CATALOG_FILE.read_text(encoding="utf-8"))
@@ -1300,6 +1321,18 @@ async def yupay_catalog() -> Dict[str, Any]:
     _catalog_cache = data
     _catalog_updated_at = time.time()
     return data
+
+
+async def _find_catalog_sku(sku_id: Optional[str], fresh: bool = False) -> Optional[Dict[str, Any]]:
+    if not sku_id:
+        return None
+    cat = await yupay_catalog(fresh=fresh)
+    for b in cat.get("brands") or []:
+        for p in b.get("products") or []:
+            for s in p.get("skus") or []:
+                if s.get("sku_id") == sku_id:
+                    return s
+    return None
 
 
 async def yupay_validate_player(body: Dict[str, Any]) -> Any:
@@ -2687,26 +2720,89 @@ def _round_price_2(val: Any) -> Optional[float]:
         return None
 
 
+def _compute_yupay_expected_price(
+    raw_sku: Optional[Dict[str, Any]],
+    quantity: Any = None,
+    amount_usd: Any = None,
+) -> Optional[float]:
+    if not raw_sku:
+        return None
+    kind = raw_sku.get("kind")
+    if kind == "unit" and quantity is not None:
+        try:
+            return _round_price_2(Decimal(str(raw_sku.get("unit_price_usd"))) * Decimal(str(quantity)))
+        except (InvalidOperation, ValueError, TypeError):
+            return None
+    if kind == "amount" and amount_usd is not None:
+        try:
+            return _round_price_2(Decimal(str(raw_sku.get("unit_price_usd"))) * Decimal(str(amount_usd)))
+        except (InvalidOperation, ValueError, TypeError):
+            return None
+    return _round_price_2(raw_sku.get("price_usd"))
+
+
+def _is_price_moved_error(err: YuPayError) -> bool:
+    parts = [str(err)]
+    if isinstance(err.data, dict):
+        for k in ("detail", "title", "error"):
+            if err.data.get(k):
+                parts.append(str(err.data[k]))
+    hay = " ".join(parts).lower()
+    return bool(re.search(r"price has moved|price.?changed|price.?mismatch", hay))
+
+
 @app.post("/api/order")
 async def api_create_order(request: Request) -> Any:
     body = await request.json()
     user = require_user(request, body)
+    sku_id = body.get("sku_id")
+    quantity = body.get("quantity")
+    norm_amt = _round_price_2(body.get("amount_usd"))
     merchant_order_id = f"ZV-{user['id']}-{int(time.time() * 1000)}-{secrets.token_hex(3)}"
     payload: Dict[str, Any] = {
         "merchant_order_id": merchant_order_id,
-        "sku_id": body.get("sku_id"),
+        "sku_id": sku_id,
         "fulfillment_data": body.get("fulfillment_data") or {},
     }
-    norm_price = _round_price_2(body.get("expected_price"))
-    if norm_price is not None:
-        payload["expected_price"] = norm_price
-    if body.get("quantity") is not None:
-        payload["quantity"] = body["quantity"]
-    norm_amt = _round_price_2(body.get("amount_usd"))
+    if quantity is not None:
+        payload["quantity"] = quantity
     if norm_amt is not None:
         payload["amount_usd"] = norm_amt
+
+    # Always use YuPay's live wholesale SKU price for expected_price (never the admin's retail override).
+    raw_sku = await _find_catalog_sku(sku_id, fresh=False)
+    if raw_sku is None:
+        raw_sku = await _find_catalog_sku(sku_id, fresh=True)
+    yupay_expected = _compute_yupay_expected_price(raw_sku, quantity=quantity, amount_usd=norm_amt)
+    if yupay_expected is not None:
+        payload["expected_price"] = yupay_expected
+    else:
+        norm_price = _round_price_2(body.get("expected_price"))
+        if norm_price is not None:
+            payload["expected_price"] = norm_price
+
     try:
-        r = await yupay_create_order(payload)
+        try:
+            r = await yupay_create_order(payload)
+        except YuPayError as first_err:
+            if not _is_price_moved_error(first_err):
+                raise
+            fresh_sku = await _find_catalog_sku(sku_id, fresh=True)
+            err_price = None
+            if isinstance(first_err.data, dict):
+                err_price = _round_price_2(
+                    first_err.data.get("current_price_usd")
+                    or first_err.data.get("price_usd")
+                    or first_err.data.get("expected_price")
+                )
+            retry_price = _compute_yupay_expected_price(fresh_sku, quantity=quantity, amount_usd=norm_amt)
+            if retry_price is None:
+                retry_price = err_price
+            if retry_price is not None:
+                payload["expected_price"] = retry_price
+            else:
+                payload.pop("expected_price", None)
+            r = await yupay_create_order(payload)
     except YuPayError as e:
         return JSONResponse(status_code=e.status, content={"error": str(e), "data": e.data})
     db_upsert_user(user["id"], user.get("username"), user.get("first_name"), user.get("last_name"))

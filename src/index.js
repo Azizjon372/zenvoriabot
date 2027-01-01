@@ -68,12 +68,13 @@ async function launchBotSafely(label, instance, attempt = 1) {
   }
 })();
 
-const shutdown = (sig) => {
+const shutdown = async (sig) => {
   for (const instance of runningBots) {
     try { instance.stop(sig); } catch {}
   }
   runningBots.clear();
-  db.closeMongo().catch(() => {});
+  try { await db.closeMongo(); } catch {}
+  process.exit(0);
 };
 process.once('SIGINT', () => shutdown('SIGINT'));
 process.once('SIGTERM', () => shutdown('SIGTERM'));

@@ -17,7 +17,12 @@ let mongoReady = false;
 let lastMongoError = null;
 let lastMongoWriteError = null;
 let mongoInitPromise = null;
+let lastInitAttemptAt = 0;
+let lastSyncAt = 0;
+let syncPromise = null;
+let syncTimer = null;
 const pendingWrites = [];
+const inFlightWrites = new Set();
 
 function sanitizeErrorMsg(err) {
   return String(err?.message || err || 'unknown')
@@ -86,7 +91,8 @@ function persistAsync(label, fn) {
     }
     return;
   }
-  Promise.resolve()
+  let p;
+  p = Promise.resolve()
     .then(fn)
     .then(() => {
       lastMongoWriteError = null;
@@ -95,7 +101,11 @@ function persistAsync(label, fn) {
       const code = err?.code ? ` (${err.code})` : '';
       lastMongoWriteError = `${err?.name || 'Error'}${code}`;
       console.error(`[db] MongoDB write failed (${label}):`, sanitizeErrorMsg(err));
+    })
+    .finally(() => {
+      inFlightWrites.delete(p);
     });
+  inFlightWrites.add(p);
 }
 
 function flushPendingWrites() {
@@ -106,12 +116,88 @@ function flushPendingWrites() {
   }
 }
 
+async function flushWrites() {
+  if (mongoReady && mongoDb && pendingWrites.length) {
+    flushPendingWrites();
+  }
+  if (inFlightWrites.size) {
+    await Promise.allSettled(Array.from(inFlightWrites));
+  }
+}
+
 function normalizeMongoUri(raw) {
   let uri = String(raw || '').trim();
   if ((uri.startsWith('"') && uri.endsWith('"')) || (uri.startsWith("'") && uri.endsWith("'"))) {
     uri = uri.slice(1, -1).trim();
   }
   return uri;
+}
+
+async function hydrateFromMongo() {
+  if (!mongoDb) return;
+  const [uDocs, oDocs, pDocs, rDocs] = await Promise.all([
+    mongoDb.collection('users').find({}).toArray(),
+    mongoDb.collection('orders').find({}).sort({ id: 1 }).toArray(),
+    mongoDb.collection('price_overrides').find({}).toArray(),
+    mongoDb.collection('topup_receipts').find({}).sort({ id: 1 }).toArray(),
+  ]);
+
+  users.clear();
+  for (const d of uDocs) {
+    const row = stripMongoId(d);
+    row.telegram_id = safeNum(row.telegram_id);
+    row.balance_usd = safeNum(row.balance_usd);
+    row.lang = safeStr(row.lang, 'uz');
+    users.set(row.telegram_id, row);
+  }
+
+  orders.length = 0;
+  ordersByMerchantId.clear();
+  let maxOrderId = 0;
+  for (const d of oDocs) {
+    const row = stripMongoId(d);
+    row.id = safeNum(row.id);
+    if (row.id > maxOrderId) maxOrderId = row.id;
+    orders.push(row);
+    if (row.merchant_order_id) ordersByMerchantId.set(String(row.merchant_order_id), row);
+  }
+  nextOrderId = maxOrderId + 1;
+
+  priceOverrides.clear();
+  for (const d of pDocs) {
+    const row = stripMongoId(d);
+    if (row.sku_id) priceOverrides.set(String(row.sku_id), row);
+  }
+
+  topupReceipts.length = 0;
+  receiptsById.clear();
+  let maxReceiptId = 0;
+  for (const d of rDocs) {
+    const row = stripMongoId(d);
+    row.id = safeNum(row.id);
+    if (row.id > maxReceiptId) maxReceiptId = row.id;
+    topupReceipts.push(row);
+    receiptsById.set(row.id, row);
+  }
+  nextReceiptId = maxReceiptId + 1;
+  lastSyncAt = Date.now();
+}
+
+async function syncFromMongo({ force = false } = {}) {
+  if (!mongoReady || !mongoDb) return false;
+  if (pendingWrites.length > 0 || inFlightWrites.size > 0) return false;
+  if (!force && Date.now() - lastSyncAt < 5000) return true;
+  if (syncPromise) return syncPromise;
+  syncPromise = hydrateFromMongo()
+    .then(() => true)
+    .catch((err) => {
+      console.error('[db] MongoDB sync failed:', sanitizeErrorMsg(err));
+      return false;
+    })
+    .finally(() => {
+      syncPromise = null;
+    });
+  return syncPromise;
 }
 
 async function initMongo() {
@@ -128,6 +214,8 @@ async function initMongo() {
   }
   if (mongoReady) return true;
   if (mongoInitPromise) return mongoInitPromise;
+  if (lastInitAttemptAt && Date.now() - lastInitAttemptAt < 5000) return false;
+  lastInitAttemptAt = Date.now();
 
   mongoInitPromise = (async () => {
   try {
@@ -152,55 +240,17 @@ async function initMongo() {
     ]);
 
     // Hydrate in-memory cache from MongoDB so all existing synchronous reads stay fast
-    const [uDocs, oDocs, pDocs, rDocs] = await Promise.all([
-      mongoDb.collection('users').find({}).toArray(),
-      mongoDb.collection('orders').find({}).sort({ id: 1 }).toArray(),
-      mongoDb.collection('price_overrides').find({}).toArray(),
-      mongoDb.collection('topup_receipts').find({}).sort({ id: 1 }).toArray(),
-    ]);
-
-    users.clear();
-    for (const d of uDocs) {
-      const row = stripMongoId(d);
-      row.telegram_id = safeNum(row.telegram_id);
-      row.balance_usd = safeNum(row.balance_usd);
-      row.lang = safeStr(row.lang, 'uz');
-      users.set(row.telegram_id, row);
-    }
-
-    orders.length = 0;
-    ordersByMerchantId.clear();
-    let maxOrderId = 0;
-    for (const d of oDocs) {
-      const row = stripMongoId(d);
-      row.id = safeNum(row.id);
-      if (row.id > maxOrderId) maxOrderId = row.id;
-      orders.push(row);
-      if (row.merchant_order_id) ordersByMerchantId.set(String(row.merchant_order_id), row);
-    }
-    nextOrderId = maxOrderId + 1;
-
-    priceOverrides.clear();
-    for (const d of pDocs) {
-      const row = stripMongoId(d);
-      if (row.sku_id) priceOverrides.set(String(row.sku_id), row);
-    }
-
-    topupReceipts.length = 0;
-    receiptsById.clear();
-    let maxReceiptId = 0;
-    for (const d of rDocs) {
-      const row = stripMongoId(d);
-      row.id = safeNum(row.id);
-      if (row.id > maxReceiptId) maxReceiptId = row.id;
-      topupReceipts.push(row);
-      receiptsById.set(row.id, row);
-    }
-    nextReceiptId = maxReceiptId + 1;
+    await hydrateFromMongo();
 
     mongoReady = true;
     lastMongoError = null;
     flushPendingWrites();
+    if (!syncTimer) {
+      syncTimer = setInterval(() => {
+        syncFromMongo().catch(() => {});
+      }, 20000);
+      if (typeof syncTimer.unref === 'function') syncTimer.unref();
+    }
     console.log(
       `[db] Connected to MongoDB (${dbName}) — loaded ${users.size} users, ${orders.length} orders, ${topupReceipts.length} receipts, ${priceOverrides.size} price overrides.`
     );
@@ -232,6 +282,11 @@ async function initMongo() {
 }
 
 async function closeMongo() {
+  if (syncTimer) {
+    clearInterval(syncTimer);
+    syncTimer = null;
+  }
+  await flushWrites().catch(() => {});
   if (mongoClient) {
     try { await mongoClient.close(); } catch {}
     mongoClient = null;
@@ -259,6 +314,8 @@ function getMongoMeta() {
 module.exports = {
   initMongo,
   closeMongo,
+  flushWrites,
+  syncFromMongo,
   isMongoConnected,
   getLastMongoError,
   getMongoMeta,
@@ -524,13 +581,27 @@ module.exports = {
     };
     topupReceipts.push(row);
     receiptsById.set(row.id, row);
-    persistAsync('saveTopupReceipt', () =>
-      mongoDb.collection('topup_receipts').updateOne(
-        { id: row.id },
-        { $set: { ...row } },
-        { upsert: true }
-      )
-    );
+    persistAsync('saveTopupReceipt', async () => {
+      const col = mongoDb.collection('topup_receipts');
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try {
+          await col.insertOne({ ...row });
+          return;
+        } catch (err) {
+          if (err && err.code === 11000) {
+            const last = await col.findOne({}, { sort: { id: -1 }, projection: { id: 1 } });
+            const oldId = row.id;
+            const freshId = (last && Number.isFinite(Number(last.id)) ? Number(last.id) : oldId) + 1;
+            row.id = freshId;
+            if (freshId >= nextReceiptId) nextReceiptId = freshId + 1;
+            receiptsById.delete(oldId);
+            receiptsById.set(freshId, row);
+            continue;
+          }
+          throw err;
+        }
+      }
+    });
     return row;
   },
   getTopupReceipt(id) {
