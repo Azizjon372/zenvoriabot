@@ -122,6 +122,23 @@ const I18N = {
     lang_toast: "Til: O'zbekcha 🇺🇿",
     snow_on: "Qor yoqildi ❄️",
     snow_off: "Qor o'chirildi",
+    online_chat: "Online chat",
+    online_chat_sub: "Admin bilan tezkor aloqa",
+    chat_title: "Online chat",
+    chat_sub: "Xabaringiz to'g'ridan-to'g'ri admin botiga yuboriladi",
+    chat_empty: "Savolingiz bormi? Quyida xabar yozing — admin tez orada javob beradi.",
+    chat_placeholder: "Xabar yozing...",
+    chat_send: "Yuborish",
+    chat_sending: "Yuborilmoqda...",
+    chat_sent: "Xabar adminga yuborildi ✅",
+    chat_admin_label: "Admin",
+    chat_you_label: "Siz",
+    chat_need_text: "Xabar matnini kiriting",
+    chat_refresh: "Yangilash",
+    banner_kicker: "RASMIY • 24/7",
+    banner_line1: "O‘YINLARGA",
+    banner_line2: "TEZKOR DONAT",
+    banner_cta: "XARID QILING",
   },
   ru: {
     brand_sub: "Донат игр и карты",
@@ -238,6 +255,23 @@ const I18N = {
     lang_toast: "Язык: Русский 🇷🇺",
     snow_on: "Снег включён ❄️",
     snow_off: "Снег выключен",
+    online_chat: "Онлайн-чат",
+    online_chat_sub: "Быстрая связь с админом",
+    chat_title: "Онлайн-чат",
+    chat_sub: "Ваше сообщение сразу поступит в админ-бот",
+    chat_empty: "Есть вопрос? Напишите сообщение ниже — админ скоро ответит.",
+    chat_placeholder: "Напишите сообщение...",
+    chat_send: "Отправить",
+    chat_sending: "Отправка...",
+    chat_sent: "Сообщение отправлено админу ✅",
+    chat_admin_label: "Админ",
+    chat_you_label: "Вы",
+    chat_need_text: "Введите текст сообщения",
+    chat_refresh: "Обновить",
+    banner_kicker: "ОФИЦИАЛЬНО • 24/7",
+    banner_line1: "ДОНАТ В ИГРЫ",
+    banner_line2: "ЗА СЕКУНДЫ",
+    banner_cta: "КУПИТЬ",
   },
   en: {
     brand_sub: "Game Top-Up & Cards",
@@ -354,6 +388,23 @@ const I18N = {
     lang_toast: "Language: English 🇬🇧",
     snow_on: "Snow enabled ❄️",
     snow_off: "Snow disabled",
+    online_chat: "Online chat",
+    online_chat_sub: "Direct support with admin",
+    chat_title: "Online chat",
+    chat_sub: "Your message goes straight to the admin bot",
+    chat_empty: "Have a question? Write below and an admin will reply shortly.",
+    chat_placeholder: "Write a message...",
+    chat_send: "Send",
+    chat_sending: "Sending...",
+    chat_sent: "Message sent to admin ✅",
+    chat_admin_label: "Admin",
+    chat_you_label: "You",
+    chat_need_text: "Please enter a message",
+    chat_refresh: "Refresh",
+    banner_kicker: "OFFICIAL • 24/7",
+    banner_line1: "INSTANT GAME",
+    banner_line2: "TOP-UP & CARDS",
+    banner_cta: "BUY NOW",
   },
 };
 
@@ -506,7 +557,15 @@ function openModal(html) {
   document.getElementById('modal').hidden = false;
   document.body.style.overflow = 'hidden';
 }
+let chatPollTimer = null;
+function stopChatPolling() {
+  if (chatPollTimer) {
+    clearInterval(chatPollTimer);
+    chatPollTimer = null;
+  }
+}
 function closeModal() {
+  stopChatPolling();
   document.getElementById('modal').hidden = true;
   document.body.style.overflow = '';
 }
@@ -543,12 +602,7 @@ async function renderHome(v) {
   const cats = state.catalog.categories || [];
   const popular = (state.catalog.brands || []).slice(0, 8);
   v.innerHTML = `
-    <div class="hero">
-      <h1>${esc(t('hero_title'))}</h1>
-      <p>${esc(t('hero_sub'))}</p>
-      <button class="cta" onclick="setRoute('catalog')">${esc(t('hero_cta'))}</button>
-    </div>
-    <div class="section">
+    <div class="section" style="margin-bottom:16px">
       <div class="admin-card wallet-card" style="text-align:center">
         <svg class="snow-cap snow-cap-wallet" viewBox="0 0 360 22" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -567,6 +621,19 @@ async function renderHome(v) {
         <button class="btn btn-primary" id="btn-topup">${esc(t('topup_btn'))}</button>
       </div>
     </div>
+    <button type="button" class="hero-banner" onclick="setRoute('catalog')" aria-label="${esc(t('hero_cta'))}">
+      <img class="hero-banner-bg" src="/assets/zenvoria-banner-bg.jpg" alt="" aria-hidden="true" loading="eager" decoding="async" onerror="this.remove()" />
+      <div class="hero-banner-scrim" aria-hidden="true"></div>
+      <div class="hero-banner-copy">
+        <span class="hero-banner-kicker">${esc(t('banner_kicker'))}</span>
+        <span class="hero-banner-title">
+          <span>${esc(t('banner_line1'))}</span>
+          <span class="accent">${esc(t('banner_line2'))}</span>
+        </span>
+        <span class="hero-banner-cta"><span>${esc(t('banner_cta'))}</span></span>
+      </div>
+      <div class="hero-banner-mark" aria-hidden="true">Z</div>
+    </button>
     <div class="section">
       <div class="section-head"><div class="section-title">${esc(t('categories'))}</div></div>
       <div class="cat-row">
@@ -1253,6 +1320,16 @@ async function renderProfile(v) {
     </div>
     <div class="section">
       <div class="profile-links">
+        <button type="button" class="profile-link-row profile-link-btn" onclick="openOnlineChat()">
+          <div class="profile-link-left">
+            <div class="profile-link-icon">🗨️</div>
+            <div>
+              <div class="profile-link-title">${esc(t('online_chat'))}</div>
+              <div class="profile-link-sub">${esc(t('online_chat_sub'))}</div>
+            </div>
+          </div>
+          <span class="profile-link-arrow">›</span>
+        </button>
         <a href="https://zenvoria.uz" target="_blank" rel="noopener noreferrer" class="profile-link-row" id="profile-website-link">
           <div class="profile-link-left">
             <div class="profile-link-icon">🌐</div>
@@ -1304,6 +1381,135 @@ async function renderProfile(v) {
     const chip = document.getElementById('balance');
     if (chip) { chip.textContent = money(b.balance_usd); chip.hidden = false; }
   } catch {}
+}
+
+// ---------- Online Chat ----------
+function formatChatTime(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+function renderChatMessages(listEl, messages) {
+  if (!listEl) return;
+  const nearBottom = (listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight) < 80;
+  if (!messages || !messages.length) {
+    listEl.innerHTML = `<div class="chat-empty"><div class="emoji">💬</div><div>${esc(t('chat_empty'))}</div></div>`;
+    return;
+  }
+  listEl.innerHTML = messages.map((m) => {
+    const isAdmin = m.direction === 'admin';
+    const label = isAdmin ? t('chat_admin_label') : t('chat_you_label');
+    const time = formatChatTime(m.created_at);
+    return `
+      <div class="chat-bubble ${isAdmin ? 'admin' : 'user'}">
+        <div class="chat-meta"><span>${esc(label)}</span><span>${esc(time)}</span></div>
+        <div>${esc(m.text)}</div>
+      </div>
+    `;
+  }).join('');
+  if (nearBottom || !listEl.dataset.initialized) {
+    listEl.scrollTop = listEl.scrollHeight;
+    listEl.dataset.initialized = '1';
+  }
+}
+
+async function openOnlineChat() {
+  stopChatPolling();
+  openModal(`
+    <div class="chat-head">
+      <div class="chat-title-wrap">
+        <div class="chat-title">💬 ${esc(t('chat_title'))}</div>
+        <div class="chat-sub">${esc(t('chat_sub'))}</div>
+      </div>
+      <button type="button" class="chat-refresh-btn" id="chat-refresh-btn" aria-label="${esc(t('chat_refresh'))}" title="${esc(t('chat_refresh'))}">↻</button>
+    </div>
+    <div class="chat-box">
+      <div class="chat-list" id="chat-list">
+        <div class="spinner" style="margin:auto"></div>
+      </div>
+      <form class="chat-form" id="chat-form">
+        <textarea class="chat-input" id="chat-input" rows="1" maxlength="1500" placeholder="${esc(t('chat_placeholder'))}"></textarea>
+        <button type="submit" class="chat-send-btn" id="chat-send-btn">${esc(t('chat_send'))}</button>
+      </form>
+      <div class="chat-note" id="chat-note"></div>
+    </div>
+  `);
+
+  const listEl = document.getElementById('chat-list');
+  const formEl = document.getElementById('chat-form');
+  const inputEl = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('chat-send-btn');
+  const noteEl = document.getElementById('chat-note');
+  const refreshBtn = document.getElementById('chat-refresh-btn');
+
+  const loadHistory = async () => {
+    try {
+      const r = await api('/chat/messages');
+      renderChatMessages(listEl, r.messages || []);
+    } catch (e) {
+      if (listEl && !listEl.dataset.initialized) {
+        listEl.innerHTML = `<div class="chat-empty"><div class="emoji">⚠️</div><div>${esc(e.message)}</div></div>`;
+      }
+    }
+  };
+
+  await loadHistory();
+  if (inputEl) inputEl.focus();
+
+  chatPollTimer = setInterval(() => {
+    if (document.getElementById('modal').hidden || !document.getElementById('chat-list')) {
+      stopChatPolling();
+      return;
+    }
+    loadHistory();
+  }, 6000);
+
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => loadHistory());
+  }
+
+  if (inputEl) {
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        formEl?.requestSubmit();
+      }
+    });
+  }
+
+  if (formEl) {
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = (inputEl?.value || '').trim();
+      if (!text) {
+        toast(t('chat_need_text'));
+        return;
+      }
+      sendBtn.disabled = true;
+      sendBtn.textContent = t('chat_sending');
+      if (noteEl) { noteEl.textContent = ''; noteEl.style.color = 'var(--muted)'; }
+      try {
+        await api('/chat/send', { method: 'POST', body: JSON.stringify({ text }) });
+        if (inputEl) inputEl.value = '';
+        if (noteEl) { noteEl.textContent = t('chat_sent'); noteEl.style.color = 'var(--good)'; }
+        toast(t('chat_sent'));
+        if (listEl) delete listEl.dataset.initialized;
+        await loadHistory();
+      } catch (err) {
+        if (noteEl) { noteEl.textContent = err.message; noteEl.style.color = 'var(--bad)'; }
+        toast(err.message);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = t('chat_send');
+      }
+    });
+  }
 }
 
 // ---------- Init ----------
@@ -1423,4 +1629,5 @@ window.setRoute = setRoute;
 window.closeModal = closeModal;
 window.openBrand = openBrand;
 window.openTopup = openTopup;
+window.openOnlineChat = openOnlineChat;
 window.setLanguage = setLanguage;

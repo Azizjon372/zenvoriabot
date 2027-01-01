@@ -8,7 +8,7 @@ const yupay = require('./yupay');
 const db = require('./db');
 const admin = require('./admin');
 const { isTelegramBrand, verifyTelegramRecipient } = require('./telegramCheck');
-const { UZS_RATE, notifyAdminsNewReceipt } = require('./notify');
+const { UZS_RATE, notifyAdminsNewReceipt, notifyAdminsChatMessage } = require('./notify');
 const { normalizeLang } = require('./i18n');
 
 const app = express();
@@ -419,6 +419,49 @@ api.post('/user/lang', (req, res) => {
   db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name, lang });
   db.setUserLang(user.id, lang);
   res.json({ ok: true, lang });
+});
+
+// ---- Online Chat (Mini App <-> Admin Bot) ----
+const chatLastSentAt = new Map();
+
+api.get('/chat/messages', (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  const rows = db.getChatMessages(user.id, 50);
+  res.json({ messages: rows });
+});
+
+api.post('/chat/send', async (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  const raw = typeof req.body?.text === 'string' ? req.body.text : '';
+  const text = raw.trim();
+  if (!text) return res.status(400).json({ error: 'Message text required' });
+  if (text.length > 1500) return res.status(400).json({ error: 'Message is too long (max 1500 chars)' });
+
+  const now = Date.now();
+  const prev = chatLastSentAt.get(Number(user.id)) || 0;
+  if (now - prev < 1000) {
+    return res.status(429).json({ error: 'Please wait a moment before sending again' });
+  }
+  chatLastSentAt.set(Number(user.id), now);
+
+  try {
+    db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name });
+    const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || 'User';
+    const message = db.saveChatMessage({
+      telegram_user_id: user.id,
+      user_name: fullName,
+      username: user.username || null,
+      direction: 'user',
+      text,
+    });
+    await db.flushWrites();
+    const notifyRes = await notifyAdminsChatMessage({ message, username: user.username });
+    res.json({ ok: true, message, notified: notifyRes.delivered });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // ---- Admin endpoints ----

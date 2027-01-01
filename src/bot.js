@@ -132,12 +132,16 @@ function buildUserBot() {
   };
 
   bot.start(async (ctx) => {
+    if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+      await db.initMongo();
+    }
     db.upsertUser({
       id: ctx.from.id,
       username: ctx.from.username,
       first_name: ctx.from.first_name,
       last_name: ctx.from.last_name,
     });
+    await db.flushWrites();
     const lang = getLang(ctx);
     await ctx.reply(t(lang, 'choose_lang'), {
       reply_markup: { inline_keyboard: langKeyboard('set_lang') },
@@ -160,6 +164,9 @@ function buildUserBot() {
 
   bot.action(/^set_lang:(uz|ru|en)$/, async (ctx) => {
     const lang = normalizeLang(ctx.match[1]);
+    if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+      await db.initMongo();
+    }
     db.upsertUser({
       id: ctx.from.id,
       username: ctx.from.username,
@@ -168,6 +175,7 @@ function buildUserBot() {
       lang,
     });
     db.setUserLang(ctx.from.id, lang);
+    await db.flushWrites();
     await ctx.answerCbQuery();
     await ctx.reply(t(lang, 'lang_saved'));
     await sendWelcome(ctx);
@@ -451,10 +459,19 @@ module.exports = bot;
 
 if (require.main === module) {
   if (!bot.enabled) process.exit(0);
-  bot.launch().then(() => console.log('User bot started (polling)')).catch((e) => {
+  (async () => {
+    await db.initMongo();
+    await bot.launch();
+    console.log('User bot started (polling)');
+  })().catch((e) => {
     console.error(e);
     process.exit(1);
   });
-  process.once('SIGINT', () => bot.stop('SIGINT'));
-  process.once('SIGTERM', () => bot.stop('SIGTERM'));
+  const stopStandalone = async (sig) => {
+    try { bot.stop(sig); } catch {}
+    try { await db.closeMongo(); } catch {}
+    process.exit(0);
+  };
+  process.once('SIGINT', () => stopStandalone('SIGINT'));
+  process.once('SIGTERM', () => stopStandalone('SIGTERM'));
 }

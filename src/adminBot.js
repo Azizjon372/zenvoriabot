@@ -109,12 +109,16 @@ async function sendReceiptCard(ctx, receipt, lang) {
 function attachAdminHandlers(bot, { isDedicated = false } = {}) {
   if (isDedicated) {
     bot.start(async (ctx) => {
+      if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+        await db.initMongo();
+      }
       db.upsertUser({
         id: ctx.from.id,
         username: ctx.from.username,
         first_name: ctx.from.first_name,
         last_name: ctx.from.last_name,
       });
+      await db.flushWrites();
       if (!isAdminCtx(ctx)) return ctx.reply(t(getLang(ctx), 'forbidden'));
       const lang = getLang(ctx);
       await ctx.reply(t(lang, 'choose_lang'), {
@@ -196,6 +200,7 @@ function attachAdminHandlers(bot, { isDedicated = false } = {}) {
   // ---- Orders ----
   const handleAllOrders = async (ctx) => {
     if (!isAdminCtx(ctx)) return ctx.reply(t(getLang(ctx), 'forbidden'));
+    if (db.isMongoConnected()) await db.syncFromMongo({ force: true });
     const lang = getLang(ctx);
     const rows = db.getAllOrders(20);
     if (!rows.length) return ctx.reply(t(lang, 'admin_no_orders'));
@@ -216,6 +221,7 @@ function attachAdminHandlers(bot, { isDedicated = false } = {}) {
   // ---- Stats ----
   const handleStats = async (ctx) => {
     if (!isAdminCtx(ctx)) return ctx.reply(t(getLang(ctx), 'forbidden'));
+    if (db.isMongoConnected()) await db.syncFromMongo({ force: true });
     const lang = getLang(ctx);
     const byStatus = db.ordersByStatus();
     const lines = [
@@ -241,6 +247,7 @@ function attachAdminHandlers(bot, { isDedicated = false } = {}) {
   // ---- Users ----
   const handleUsers = async (ctx) => {
     if (!isAdminCtx(ctx)) return ctx.reply(t(getLang(ctx), 'forbidden'));
+    if (db.isMongoConnected()) await db.syncFromMongo({ force: true });
     const lang = getLang(ctx);
     const rows = db.getAllUsers(20);
     if (!rows.length) return ctx.reply(t(lang, 'admin_no_users'));
@@ -556,7 +563,16 @@ function attachAdminHandlers(bot, { isDedicated = false } = {}) {
     await ctx.reply(t(getLang(ctx), 'admin_broadcast_prompt'));
   });
 
-  // ---- Handle interactive text input for price search / price editing ----
+  bot.action(/^chat_reply:(\d+)$/, async (ctx) => {
+    if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
+    const targetUserId = Number(ctx.match[1]);
+    adminSessions.set(ctx.from.id, { mode: 'chat_reply', targetUserId });
+    await ctx.answerCbQuery();
+    const lang = getLang(ctx);
+    await ctx.reply(t(lang, 'admin_chat_reply_prompt', { user_id: targetUserId }));
+  });
+
+  // ---- Handle interactive text input for price search / price editing / chat replies ----
   bot.on('text', async (ctx, next) => {
     const text = (ctx.message.text || '').trim();
     if (!text || text.startsWith('/')) return next();
@@ -564,6 +580,35 @@ function attachAdminHandlers(bot, { isDedicated = false } = {}) {
     if (!session || !isAdminCtx(ctx)) return next();
 
     const lang = getLang(ctx);
+    if (session.mode === 'chat_reply') {
+      const targetUserId = Number(session.targetUserId);
+      const replyText = text.slice(0, 1500);
+      if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+        await db.initMongo();
+      }
+      db.saveChatMessage({
+        telegram_user_id: targetUserId,
+        user_name: 'Admin',
+        username: ctx.from?.username || null,
+        direction: 'admin',
+        text: replyText,
+        admin_id: ctx.from?.id,
+      });
+      await db.flushWrites();
+      const userLang = db.getUserLang(targetUserId);
+      const delivered = await notifyUser(
+        targetUserId,
+        t(userLang, 'admin_chat_reply_prefix', { text: replyText })
+      );
+      adminSessions.delete(ctx.from.id);
+      return ctx.reply(
+        t(lang, delivered ? 'admin_chat_reply_sent' : 'admin_chat_reply_failed', {
+          user_id: targetUserId,
+        }),
+        adminMenuKeyboard(lang)
+      );
+    }
+
     if (session.mode === 'price_search') {
       const q = text.toLowerCase();
       const c = await findCatalog();

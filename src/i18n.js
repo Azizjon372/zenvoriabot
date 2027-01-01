@@ -96,6 +96,15 @@ const MESSAGES = {
     admin_merchant_tpl: "Merchant: {title}\nStatus: {status}\nBalans: ${balance}\nID: {id}",
     admin_broadcast_done: "Xabar yuborildi. Yuborildi: {ok}, xatolik: {fail}",
     admin_cancel: "Bekor qilindi.",
+    admin_chat_msg:
+      "💬 Online chat — yangi xabar (#{id})\n👤 Foydalanuvchi: {user_name} {user_handle}\n🆔 ID: {user_id}\n\n✉️ {text}",
+    admin_btn_reply: "↩️ Javob berish",
+    admin_chat_reply_prompt:
+      "✍️ Foydalanuvchi {user_id} ga javob matnini yozing.\nBekor qilish uchun /cancel yuboring.",
+    admin_chat_reply_sent: "✅ Javob foydalanuvchiga yuborildi ({user_id}).",
+    admin_chat_reply_failed:
+      "⚠️ Javob chatda saqlandi, lekin Telegram bot orqali yuborib bo'lmadi ({user_id}).",
+    admin_chat_reply_prefix: "💬 Operator javobi:\n\n{text}",
   },
   ru: {
     choose_lang: "🌐 Tilni tanlang / Выберите язык / Choose language:",
@@ -191,6 +200,15 @@ const MESSAGES = {
     admin_merchant_tpl: "Merchant: {title}\nСтатус: {status}\nБаланс: ${balance}\nID: {id}",
     admin_broadcast_done: "Рассылка завершена. Отправлено: {ok}, ошибок: {fail}",
     admin_cancel: "Отменено.",
+    admin_chat_msg:
+      "💬 Онлайн-чат — новое сообщение (#{id})\n👤 Пользователь: {user_name} {user_handle}\n🆔 ID: {user_id}\n\n✉️ {text}",
+    admin_btn_reply: "↩️ Ответить",
+    admin_chat_reply_prompt:
+      "✍️ Введите текст ответа для пользователя {user_id}.\nДля отмены отправьте /cancel.",
+    admin_chat_reply_sent: "✅ Ответ отправлен пользователю ({user_id}).",
+    admin_chat_reply_failed:
+      "⚠️ Ответ сохранён в чате, но не удалось доставить через Telegram-бот ({user_id}).",
+    admin_chat_reply_prefix: "💬 Ответ оператора:\n\n{text}",
   },
   en: {
     choose_lang: "🌐 Tilni tanlang / Выберите язык / Choose language:",
@@ -286,6 +304,15 @@ const MESSAGES = {
     admin_merchant_tpl: "Merchant: {title}\nStatus: {status}\nBalance: ${balance}\nID: {id}",
     admin_broadcast_done: "Broadcast done. Sent: {ok}, failed: {fail}",
     admin_cancel: "Cancelled.",
+    admin_chat_msg:
+      "💬 Online chat — new message (#{id})\n👤 User: {user_name} {user_handle}\n🆔 ID: {user_id}\n\n✉️ {text}",
+    admin_btn_reply: "↩️ Reply",
+    admin_chat_reply_prompt:
+      "✍️ Type your reply for user {user_id}.\nSend /cancel to cancel.",
+    admin_chat_reply_sent: "✅ Reply sent to user ({user_id}).",
+    admin_chat_reply_failed:
+      "⚠️ Reply saved in chat, but failed to deliver via Telegram bot ({user_id}).",
+    admin_chat_reply_prefix: "💬 Operator reply:\n\n{text}",
   },
 };
 

@@ -127,6 +127,45 @@ async function notifyAdminsTopupRequest({ receipt, username }) {
   return { delivered, failed };
 }
 
+async function notifyAdminsChatMessage({ message, username }) {
+  const targetBot = getAdminBot();
+  if (!targetBot || !targetBot.enabled) {
+    console.warn('[notify] No bot configured to deliver chat message #' + message.id);
+    return { delivered: 0, failed: 0 };
+  }
+  const cleanUser = String(username || message.username || '').trim().replace(/^@+/, '');
+  const validUser = USERNAME_RE.test(cleanUser) ? cleanUser : '';
+  const ids = admin.adminIds();
+  let delivered = 0;
+  let failed = 0;
+  for (const aid of ids) {
+    const lang = db.getUserLang(aid);
+    const caption = t(lang, 'admin_chat_msg', {
+      id: message.id,
+      user_name: message.user_name || 'User',
+      user_handle: validUser ? `(@${validUser})` : '',
+      user_id: message.telegram_user_id,
+      text: message.text || '',
+    });
+    const rows = [
+      [{ text: t(lang, 'admin_btn_reply'), callback_data: `chat_reply:${message.telegram_user_id}` }],
+    ];
+    if (validUser) {
+      rows.push([{ text: t(lang, 'admin_btn_msg_user'), url: `https://t.me/${validUser}` }]);
+    }
+    try {
+      await targetBot.telegram.sendMessage(Number(aid), caption, {
+        reply_markup: { inline_keyboard: rows },
+      });
+      delivered++;
+    } catch (e) {
+      console.error(`[notify] Failed to send chat message #${message.id} to admin ${aid}:`, e.message);
+      failed++;
+    }
+  }
+  return { delivered, failed };
+}
+
 async function notifyUser(telegramId, text) {
   const bot = getUserBot();
   if (!bot || !bot.enabled) return false;
@@ -150,5 +189,6 @@ module.exports = {
   receiptKeyboard,
   notifyAdminsNewReceipt,
   notifyAdminsTopupRequest,
+  notifyAdminsChatMessage,
   notifyUser,
 };

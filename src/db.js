@@ -6,9 +6,11 @@ const ordersByMerchantId = new Map(); // merchant_order_id -> order row
 const priceOverrides = new Map(); // sku_id -> override row
 const topupReceipts = []; // receipt rows
 const receiptsById = new Map(); // id -> receipt row
+const chatMessages = []; // chat message rows
 
 let nextOrderId = 1;
 let nextReceiptId = 1;
+let nextChatId = 1;
 
 let mongoClient = null;
 let mongoDb = null;
@@ -135,11 +137,12 @@ function normalizeMongoUri(raw) {
 
 async function hydrateFromMongo() {
   if (!mongoDb) return;
-  const [uDocs, oDocs, pDocs, rDocs] = await Promise.all([
+  const [uDocs, oDocs, pDocs, rDocs, cDocs] = await Promise.all([
     mongoDb.collection('users').find({}).toArray(),
     mongoDb.collection('orders').find({}).sort({ id: 1 }).toArray(),
     mongoDb.collection('price_overrides').find({}).toArray(),
     mongoDb.collection('topup_receipts').find({}).sort({ id: 1 }).toArray(),
+    mongoDb.collection('chat_messages').find({}).sort({ id: 1 }).toArray(),
   ]);
 
   users.clear();
@@ -180,6 +183,17 @@ async function hydrateFromMongo() {
     receiptsById.set(row.id, row);
   }
   nextReceiptId = maxReceiptId + 1;
+
+  chatMessages.length = 0;
+  let maxChatId = 0;
+  for (const d of cDocs) {
+    const row = stripMongoId(d);
+    row.id = safeNum(row.id);
+    row.telegram_user_id = safeNum(row.telegram_user_id);
+    if (row.id > maxChatId) maxChatId = row.id;
+    chatMessages.push(row);
+  }
+  nextChatId = maxChatId + 1;
   lastSyncAt = Date.now();
 }
 
@@ -237,6 +251,8 @@ async function initMongo() {
       mongoDb.collection('price_overrides').createIndex({ sku_id: 1 }, { unique: true }),
       mongoDb.collection('topup_receipts').createIndex({ id: 1 }, { unique: true }),
       mongoDb.collection('topup_receipts').createIndex({ status: 1, id: -1 }),
+      mongoDb.collection('chat_messages').createIndex({ id: 1 }, { unique: true }),
+      mongoDb.collection('chat_messages').createIndex({ telegram_user_id: 1, id: 1 }),
     ]);
 
     // Hydrate in-memory cache from MongoDB so all existing synchronous reads stay fast
@@ -674,5 +690,43 @@ module.exports = {
     persistAsync('deletePriceOverride', () =>
       mongoDb.collection('price_overrides').deleteOne({ sku_id: sid })
     );
+  },
+  saveChatMessage(m) {
+    const row = {
+      id: nextChatId++,
+      telegram_user_id: safeNum(m.telegram_user_id),
+      user_name: safeStr(m.user_name, ''),
+      username: m.username != null ? safeStr(m.username) : null,
+      direction: m.direction === 'admin' ? 'admin' : 'user',
+      text: safeStr(m.text, ''),
+      admin_id: m.admin_id != null ? safeNum(m.admin_id) : null,
+      created_at: nowIso(),
+    };
+    chatMessages.push(row);
+    persistAsync('saveChatMessage', async () => {
+      const col = mongoDb.collection('chat_messages');
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try {
+          await col.insertOne({ ...row });
+          return;
+        } catch (err) {
+          if (err && err.code === 11000) {
+            const last = await col.findOne({}, { sort: { id: -1 }, projection: { id: 1 } });
+            const oldId = row.id;
+            const freshId = (last && Number.isFinite(Number(last.id)) ? Number(last.id) : oldId) + 1;
+            row.id = freshId;
+            if (freshId >= nextChatId) nextChatId = freshId + 1;
+            continue;
+          }
+          throw err;
+        }
+      }
+    });
+    return row;
+  },
+  getChatMessages(tid, limit = 50) {
+    const id = safeNum(tid);
+    const lim = Math.max(1, Math.min(200, safeNum(limit, 50)));
+    return chatMessages.filter((m) => m.telegram_user_id === id).slice(-lim);
   },
 };
