@@ -30,7 +30,10 @@ button{-webkit-tap-highlight-color:transparent}
 .logo{width:40px;height:40px;border-radius:14px;background:var(--grad);display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;box-shadow:0 6px 20px rgba(139,108,255,.45),var(--shine)}
 .topbar .brand-name{font-weight:800;font-size:16px}
 .brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
-.topbar-right{display:flex;align-items:center;gap:8px}
+.topbar-right{display:flex;align-items:center;gap:6px}
+.snow-toggle{width:30px;height:30px;flex-shrink:0;border-radius:50%;border:1px solid var(--border);background:var(--card2);color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,border-color .2s,box-shadow .2s,transform .15s}
+.snow-toggle:active{transform:scale(.92)}
+.snow-toggle.active{background:linear-gradient(135deg,rgba(125,211,252,.35),rgba(79,224,247,.25));border-color:rgba(165,228,255,.55);color:#e6f6ff;box-shadow:0 0 14px rgba(125,211,252,.35),var(--shine)}
 .lang-switcher{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--card2);border:1px solid var(--border)}
 .lang-btn{border:0;background:none;color:var(--muted);font-size:10px;font-weight:800;padding:4px 7px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
 .lang-btn.active{background:var(--grad);color:#fff}
@@ -180,4 +183,19 @@ input::placeholder{color:var(--muted)}
 .admin-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:14px;font-size:13px}
 .admin-item .meta{color:var(--muted);font-size:11px}
 
-@media (prefers-reduced-motion:reduce){.modal-sheet{animation:none}.navbtn,.navicon,.brand-card,.btn{transition:none}}
+/* December Snowfall */
+.snow-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:35;transition:opacity .35s ease}
+.snowflake{position:absolute;top:-28px;color:#eaf6ff;opacity:.85;user-select:none;will-change:transform;text-shadow:0 0 6px rgba(150,220,255,.65);animation-name:snowFall;animation-timing-function:linear;animation-iteration-count:infinite}
+.snowflake.dot{border-radius:50%;background:radial-gradient(circle,#fff 0%,#cbe9ff 65%,rgba(203,233,255,0) 100%);text-shadow:none}
+@keyframes snowFall{
+  0%{transform:translate3d(0,-32px,0) rotate(0deg)}
+  50%{transform:translate3d(var(--sway,18px),52vh,0) rotate(180deg)}
+  100%{transform:translate3d(calc(var(--sway,18px) * -0.4),108vh,0) rotate(360deg)}
+}
+.wallet-card{position:relative;overflow:visible;margin-top:8px}
+.snow-cap{position:absolute;left:10px;right:10px;width:calc(100% - 20px);pointer-events:none;z-index:2;filter:drop-shadow(0 2px 6px rgba(165,220,255,.35));transition:opacity .3s ease}
+.snow-cap-wallet{top:-10px;height:18px}
+.snow-cap-nav{top:-11px;height:18px;left:18px;right:18px;width:calc(100% - 36px)}
+body.snow-off .snow-layer,body.snow-off .snow-cap{opacity:0;visibility:hidden}
+
+@media (prefers-reduced-motion:reduce){.modal-sheet,.snowflake{animation:none}.navbtn,.navicon,.brand-card,.btn,.snow-toggle{transition:none}.snow-layer{display:none}}

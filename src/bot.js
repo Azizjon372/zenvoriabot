@@ -12,12 +12,56 @@ const {
   fmtUsd,
   registerUserBot,
   notifyAdminsNewReceipt,
+  notifyAdminsTopupRequest,
 } = require('./notify');
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const ADMIN_TOKEN = process.env.ADMIN_BOT_TOKEN;
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
+const USERNAME_RE = /^[A-Za-z][A-Za-z0-9_]{4,31}$/;
+const TOPUP_PRESETS_UZS = [25000, 50000, 100000, 250000];
+const topupSessions = new Map();
+
+function getAdminContactUrl() {
+  const clean = String(process.env.ADMIN_USERNAME || '').trim().replace(/^@+/, '');
+  return USERNAME_RE.test(clean) ? `https://t.me/${clean}` : '';
+}
+
+function topupMethodKeyboard(lang) {
+  return Markup.inlineKeyboard([
+    [Markup.button.callback(t(lang, 'topup_btn_card'), 'topup_card')],
+    [Markup.button.callback(t(lang, 'topup_btn_admin'), 'topup_admin')],
+  ]);
+}
+
+function topupAdminKeyboard(lang) {
+  const rows = [
+    [
+      Markup.button.callback(`${fmtUzs(TOPUP_PRESETS_UZS[0])} so'm`, `topup_amt:${TOPUP_PRESETS_UZS[0]}`),
+      Markup.button.callback(`${fmtUzs(TOPUP_PRESETS_UZS[1])} so'm`, `topup_amt:${TOPUP_PRESETS_UZS[1]}`),
+    ],
+    [
+      Markup.button.callback(`${fmtUzs(TOPUP_PRESETS_UZS[2])} so'm`, `topup_amt:${TOPUP_PRESETS_UZS[2]}`),
+      Markup.button.callback(`${fmtUzs(TOPUP_PRESETS_UZS[3])} so'm`, `topup_amt:${TOPUP_PRESETS_UZS[3]}`),
+    ],
+    [Markup.button.callback(t(lang, 'topup_btn_custom_amt'), 'topup_admin_custom')],
+  ];
+  const adminUrl = getAdminContactUrl();
+  if (adminUrl) {
+    rows.push([Markup.button.url(t(lang, 'topup_btn_contact_admin'), adminUrl)]);
+  }
+  rows.push([Markup.button.callback(t(lang, 'topup_btn_back'), 'u_topup')]);
+  return Markup.inlineKeyboard(rows);
+}
+
+function parseTopupAmountUzs(raw) {
+  const cleaned = String(raw || '').replace(/[\s,._]/g, '');
+  const m = cleaned.match(/(\d{3,10})/);
+  if (!m) return 0;
+  const val = Number(m[1]);
+  return Number.isFinite(val) && val >= 1000 ? val : 0;
+}
 
 function miniAppButton(lang) {
   if (!PUBLIC_URL || PUBLIC_URL.indexOf('https://') !== 0) {
@@ -152,7 +196,9 @@ function buildUserBot() {
   });
 
   const showTopup = async (ctx) => {
-    await ctx.reply(t(getLang(ctx), 'topup_info'));
+    const lang = getLang(ctx);
+    topupSessions.delete(ctx.from.id);
+    await ctx.reply(t(lang, 'topup_choose'), topupMethodKeyboard(lang));
   };
   bot.command('topup', showTopup);
   bot.command('hisobni', showTopup);
@@ -161,6 +207,98 @@ function buildUserBot() {
   bot.action('u_topup', async (ctx) => {
     await ctx.answerCbQuery();
     await showTopup(ctx);
+  });
+
+  bot.action('topup_card', async (ctx) => {
+    await ctx.answerCbQuery();
+    const lang = getLang(ctx);
+    topupSessions.delete(ctx.from.id);
+    await ctx.reply(t(lang, 'topup_info'), Markup.inlineKeyboard([
+      [Markup.button.callback(t(lang, 'topup_btn_admin'), 'topup_admin')],
+      [Markup.button.callback(t(lang, 'topup_btn_back'), 'u_topup')],
+    ]));
+  });
+
+  bot.action('topup_admin', async (ctx) => {
+    await ctx.answerCbQuery();
+    const lang = getLang(ctx);
+    topupSessions.delete(ctx.from.id);
+    await ctx.reply(
+      t(lang, 'topup_admin_info', { user_id: ctx.from.id }),
+      topupAdminKeyboard(lang)
+    );
+  });
+
+  bot.action('topup_admin_custom', async (ctx) => {
+    await ctx.answerCbQuery();
+    const lang = getLang(ctx);
+    topupSessions.set(ctx.from.id, { mode: 'admin_topup_amount' });
+    await ctx.reply(t(lang, 'topup_admin_enter_amount'));
+  });
+
+  const submitAdminTopupRequest = async (ctx, amountUzs) => {
+    const lang = getLang(ctx);
+    const amountUsd = Number((amountUzs / UZS_RATE).toFixed(4));
+    db.upsertUser({
+      id: ctx.from.id,
+      username: ctx.from.username,
+      first_name: ctx.from.first_name,
+      last_name: ctx.from.last_name,
+    });
+    const receipt = db.saveTopupReceipt({
+      telegram_user_id: ctx.from.id,
+      user_name: `${ctx.from.first_name || ''} ${ctx.from.last_name || ''}`.trim() || ctx.from.username || 'User',
+      amount_uzs: amountUzs,
+      amount_usd: amountUsd,
+      file_path: null,
+      file_id: null,
+    });
+    await notifyAdminsTopupRequest({
+      receipt,
+      username: ctx.from.username,
+    });
+    const adminUrl = getAdminContactUrl();
+    const buttons = adminUrl
+      ? Markup.inlineKeyboard([[Markup.button.url(t(lang, 'topup_btn_contact_admin'), adminUrl)]])
+      : undefined;
+    await ctx.reply(
+      t(lang, 'topup_admin_req_sent', {
+        id: receipt.id,
+        uzs: fmtUzs(amountUzs),
+        usd: fmtUsd(amountUsd),
+        user_id: ctx.from.id,
+      }),
+      buttons
+    );
+  };
+
+  bot.action(/^topup_amt:(\d+)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    topupSessions.delete(ctx.from.id);
+    const amountUzs = Number(ctx.match[1]);
+    if (!Number.isFinite(amountUzs) || amountUzs < 1000) return;
+    await submitAdminTopupRequest(ctx, amountUzs);
+  });
+
+  bot.command('cancel', async (ctx, next) => {
+    if (topupSessions.has(ctx.from.id)) {
+      topupSessions.delete(ctx.from.id);
+      return ctx.reply(t(getLang(ctx), 'topup_admin_cancelled'));
+    }
+    return next();
+  });
+
+  bot.on('text', async (ctx, next) => {
+    const session = topupSessions.get(ctx.from?.id);
+    if (!session || session.mode !== 'admin_topup_amount') return next();
+    const txt = (ctx.message.text || '').trim();
+    if (txt.startsWith('/')) return next();
+    const amountUzs = parseTopupAmountUzs(txt);
+    if (!amountUzs) {
+      return ctx.reply(t(getLang(ctx), 'topup_admin_invalid_amount'));
+    }
+    topupSessions.delete(ctx.from.id);
+    await submitAdminTopupRequest(ctx, amountUzs);
   });
 
   // ---- User Orders ----

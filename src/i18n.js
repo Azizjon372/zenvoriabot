@@ -15,6 +15,22 @@ const MESSAGES = {
     btn_orders: "📦 Buyurtmalar",
     btn_check: "🔎 TG tekshirish",
     btn_lang: "🌐 Til",
+    topup_choose:
+      "💳 Hisobni to'ldirish usulini tanlang:",
+    topup_btn_card: "💳 Karta orqali (chek yuborish)",
+    topup_btn_admin: "👨‍💼 Admin orqali to'ldirish",
+    topup_btn_contact_admin: "💬 Admin bilan bog'lanish",
+    topup_btn_custom_amt: "✍️ Boshqa summa kiritish",
+    topup_btn_back: "⬅️ Orqaga",
+    topup_admin_info:
+      "👨‍💼 Admin orqali hisobni to'ldirish:\n\nKerakli summani tanlang yoki o'zingiz kiriting — so'rovingiz darhol adminga yuboriladi.\n\nSizning Telegram ID: {user_id}",
+    topup_admin_enter_amount:
+      "✍️ To'ldirmoqchi bo'lgan summani so'mda kiriting (masalan: 50000).\nBekor qilish uchun /cancel yozing.",
+    topup_admin_invalid_amount:
+      "⚠️ Noto'g'ri summa. Kamida 1 000 so'm kiriting (masalan: 50000).",
+    topup_admin_req_sent:
+      "✅ Admin orqali to'ldirish so'rovingiz yuborildi (#{id})!\nSumma: {uzs} so'm (~${usd})\nTelegram ID: {user_id}\n\nAdmin tasdiqlagach balansingiz to'ldiriladi va sizga xabar keladi.",
+    topup_admin_cancelled: "Bekor qilindi.",
     topup_info:
       "💳 Hisobni to'ldirish uchun:\nKarta: 9860170130162846\nIsm: Azizjon Ravshanov\n\nTo'lov qilgach chek rasmini shu botga yuboring.\nIzohda summani so'mda yozing (masalan: 50000).",
     wallet_balance: "💰 Sizning hamyoningiz:\n{uzs} so'm (${usd})",
@@ -51,8 +67,11 @@ const MESSAGES = {
     admin_btn_back: "⬅️ Orqaga",
     admin_btn_reset_price: "♻️ Standart narx",
     admin_no_receipts: "Kutilayotgan cheklar yo'q.",
+    admin_btn_msg_user: "💬 Foydalanuvchiga yozish",
     admin_receipt_caption:
       "🧾 Yangi to'lov cheki #{id}\n👤 Foydalanuvchi: {user_name} ({user_id})\n💵 Summa: {uzs} so'm (~${usd})",
+    admin_topup_req_caption:
+      "👨‍💼 Admin orqali to'ldirish so'rovi #{id}\n👤 Foydalanuvchi: {user_name} {user_handle}\n🆔 ID: {user_id}\n💵 Summa: {uzs} so'm (~${usd})",
     admin_receipt_approved: "✅ Tasdiqlandi (#{id}) — {admin_id}\nQo'shildi: ${usd} ({uzs} so'm)\nYangi balans: ${bal_usd}",
     admin_receipt_rejected: "❌ Rad etildi (#{id}) — {admin_id}",
     admin_receipt_already: "Bu chek allaqachon ko'rib chiqilgan ({status}).",
@@ -91,6 +110,22 @@ const MESSAGES = {
     btn_orders: "📦 Заказы",
     btn_check: "🔎 Проверить TG",
     btn_lang: "🌐 Язык",
+    topup_choose:
+      "💳 Выберите способ пополнения баланса:",
+    topup_btn_card: "💳 Картой (отправить чек)",
+    topup_btn_admin: "👨‍💼 Пополнить через админа",
+    topup_btn_contact_admin: "💬 Написать админу",
+    topup_btn_custom_amt: "✍️ Другая сумма",
+    topup_btn_back: "⬅️ Назад",
+    topup_admin_info:
+      "👨‍💼 Пополнение через администратора:\n\nВыберите нужную сумму или введите свою — запрос сразу отправится админу.\n\nВаш Telegram ID: {user_id}",
+    topup_admin_enter_amount:
+      "✍️ Введите сумму пополнения в сумах (например: 50000).\nДля отмены отправьте /cancel.",
+    topup_admin_invalid_amount:
+      "⚠️ Некорректная сумма. Введите не менее 1 000 сум (например: 50000).",
+    topup_admin_req_sent:
+      "✅ Запрос на пополнение через админа отправлен (#{id})!\nСумма: {uzs} сум (~${usd})\nTelegram ID: {user_id}\n\nПосле подтверждения админом баланс обновится и придёт уведомление.",
+    topup_admin_cancelled: "Отменено.",
     topup_info:
       "💳 Для пополнения баланса:\nКарта: 9860170130162846\nИмя: Azizjon Ravshanov\n\nПосле оплаты отправьте фото чека этому боту.\nВ подписи укажите сумму в сумах (например: 50000).",
     wallet_balance: "💰 Ваш кошелёк:\n{uzs} сум (${usd})",
@@ -127,8 +162,11 @@ const MESSAGES = {
     admin_btn_back: "⬅️ Назад",
     admin_btn_reset_price: "♻️ Сбросить цену",
     admin_no_receipts: "Ожидающих чеков нет.",
+    admin_btn_msg_user: "💬 Написать пользователю",
     admin_receipt_caption:
       "🧾 Новый чек оплаты #{id}\n👤 Пользователь: {user_name} ({user_id})\n💵 Сумма: {uzs} сум (~${usd})",
+    admin_topup_req_caption:
+      "👨‍💼 Запрос на пополнение через админа #{id}\n👤 Пользователь: {user_name} {user_handle}\n🆔 ID: {user_id}\n💵 Сумма: {uzs} сум (~${usd})",
     admin_receipt_approved: "✅ Подтверждён (#{id}) — {admin_id}\nНачислено: ${usd} ({uzs} сум)\nНовый баланс: ${bal_usd}",
     admin_receipt_rejected: "❌ Отклонён (#{id}) — {admin_id}",
     admin_receipt_already: "Этот чек уже обработан ({status}).",
@@ -167,6 +205,22 @@ const MESSAGES = {
     btn_orders: "📦 Orders",
     btn_check: "🔎 Check TG",
     btn_lang: "🌐 Language",
+    topup_choose:
+      "💳 Choose a top-up method:",
+    topup_btn_card: "💳 By card (send receipt)",
+    topup_btn_admin: "👨‍💼 Top up via admin",
+    topup_btn_contact_admin: "💬 Contact admin",
+    topup_btn_custom_amt: "✍️ Enter custom amount",
+    topup_btn_back: "⬅️ Back",
+    topup_admin_info:
+      "👨‍💼 Top up via admin:\n\nSelect an amount or enter your own — your request will be sent to the admin right away.\n\nYour Telegram ID: {user_id}",
+    topup_admin_enter_amount:
+      "✍️ Enter the amount in UZS (e.g. 50000).\nSend /cancel to cancel.",
+    topup_admin_invalid_amount:
+      "⚠️ Invalid amount. Enter at least 1,000 UZS (e.g. 50000).",
+    topup_admin_req_sent:
+      "✅ Your admin top-up request was sent (#{id})!\nAmount: {uzs} so'm (~${usd})\nTelegram ID: {user_id}\n\nYour balance will be credited once the admin approves it.",
+    topup_admin_cancelled: "Cancelled.",
     topup_info:
       "💳 To top up your balance:\nCard: 9860170130162846\nName: Azizjon Ravshanov\n\nAfter payment, send the receipt photo to this bot.\nInclude the amount in UZS in the caption (e.g. 50000).",
     wallet_balance: "💰 Your wallet:\n{uzs} so'm (${usd})",
@@ -203,8 +257,11 @@ const MESSAGES = {
     admin_btn_back: "⬅️ Back",
     admin_btn_reset_price: "♻️ Reset price",
     admin_no_receipts: "No pending receipts.",
+    admin_btn_msg_user: "💬 Message user",
     admin_receipt_caption:
       "🧾 New top-up receipt #{id}\n👤 User: {user_name} ({user_id})\n💵 Amount: {uzs} so'm (~${usd})",
+    admin_topup_req_caption:
+      "👨‍💼 Admin top-up request #{id}\n👤 User: {user_name} {user_handle}\n🆔 ID: {user_id}\n💵 Amount: {uzs} so'm (~${usd})",
     admin_receipt_approved: "✅ Approved (#{id}) — {admin_id}\nCredited: ${usd} ({uzs} so'm)\nNew balance: ${bal_usd}",
     admin_receipt_rejected: "❌ Rejected (#{id}) — {admin_id}",
     admin_receipt_already: "This receipt was already processed ({status}).",

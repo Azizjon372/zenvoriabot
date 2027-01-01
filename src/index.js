@@ -18,17 +18,23 @@ if (bot.enabled) {
       .then(() => console.log('Menu button set to mini app'))
       .catch((e) => console.error('Menu button error:', e.message));
   }
-  bot.launch().then(() => console.log('User bot started (polling)')).catch((e) => {
-    console.error('User bot launch error:', e.message);
-  });
+  bot.telegram.deleteWebhook({ drop_pending_updates: true })
+    .then(() => bot.launch())
+    .then(() => console.log('User bot started (polling)'))
+    .catch((e) => {
+      console.error('User bot launch error:', e.message);
+    });
 }
 
 // Start Dedicated Admin Bot (only when ADMIN_BOT_TOKEN differs from TELEGRAM_BOT_TOKEN)
 const adminBot = createAdminBot();
 if (adminBot.enabled) {
-  adminBot.launch().then(() => console.log('Admin bot started (polling)')).catch((e) => {
-    console.error('Admin bot launch error:', e.message);
-  });
+  adminBot.telegram.deleteWebhook({ drop_pending_updates: true })
+    .then(() => adminBot.launch())
+    .then(() => console.log('Admin bot started (polling)'))
+    .catch((e) => {
+      console.error('Admin bot launch error:', e.message);
+    });
 }
 
 const shutdown = (sig) => {

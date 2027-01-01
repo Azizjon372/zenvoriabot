@@ -82,6 +82,51 @@ async function notifyAdminsNewReceipt({ receipt, photoBuffer, fileId }) {
   return { delivered, failed };
 }
 
+const USERNAME_RE = /^[A-Za-z][A-Za-z0-9_]{4,31}$/;
+
+async function notifyAdminsTopupRequest({ receipt, username }) {
+  const targetBot = getAdminBot();
+  if (!targetBot || !targetBot.enabled) {
+    console.warn('[notify] No bot configured to deliver top-up request #' + receipt.id);
+    return { delivered: 0, failed: 0 };
+  }
+  const cleanUser = String(username || '').trim().replace(/^@+/, '');
+  const validUser = USERNAME_RE.test(cleanUser) ? cleanUser : '';
+  const ids = admin.adminIds();
+  let delivered = 0;
+  let failed = 0;
+  for (const aid of ids) {
+    const lang = db.getUserLang(aid);
+    const caption = t(lang, 'admin_topup_req_caption', {
+      id: receipt.id,
+      user_name: receipt.user_name || 'User',
+      user_handle: validUser ? `(@${validUser})` : '',
+      user_id: receipt.telegram_user_id,
+      uzs: fmtUzs(receipt.amount_uzs),
+      usd: fmtUsd(receipt.amount_usd),
+    });
+    const rows = [
+      [
+        { text: t(lang, 'admin_btn_approve'), callback_data: `rcpt_ok:${receipt.id}` },
+        { text: t(lang, 'admin_btn_reject'), callback_data: `rcpt_no:${receipt.id}` },
+      ],
+    ];
+    if (validUser) {
+      rows.push([{ text: t(lang, 'admin_btn_msg_user'), url: `https://t.me/${validUser}` }]);
+    }
+    try {
+      await targetBot.telegram.sendMessage(Number(aid), caption, {
+        reply_markup: { inline_keyboard: rows },
+      });
+      delivered++;
+    } catch (e) {
+      console.error(`[notify] Failed to send top-up request #${receipt.id} to admin ${aid}:`, e.message);
+      failed++;
+    }
+  }
+  return { delivered, failed };
+}
+
 async function notifyUser(telegramId, text) {
   const bot = getUserBot();
   if (!bot || !bot.enabled) return false;
@@ -104,5 +149,6 @@ module.exports = {
   getAdminBot,
   receiptKeyboard,
   notifyAdminsNewReceipt,
+  notifyAdminsTopupRequest,
   notifyUser,
 };

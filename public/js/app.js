@@ -102,10 +102,12 @@ const I18N = {
     guest: "Mehmon",
     language: "Til",
     about_title: "Zenvoria haqida",
-    about_text: "Zenvoria — o'yinlarga donat, sovg'a kartalari va Telegram Stars/Premium ni tez va xavfsiz xarid qilish platformasi. YuPay orqali ishlaydi.",
+    about_text: "Zenvoria — o'yinlarga donat, sovg'a kartalari va Telegram Stars/Premium ni tez va xavfsiz xarid qilish platformasi. 24/7 tezkor yetkazib berish va qulay to'lovlar.",
     close_app: "Ilovani yopish",
     som: "so'm",
     lang_toast: "Til: O'zbekcha 🇺🇿",
+    snow_on: "Qor yoqildi ❄️",
+    snow_off: "Qor o'chirildi",
   },
   ru: {
     brand_sub: "Донат игр и карты",
@@ -202,10 +204,12 @@ const I18N = {
     guest: "Гость",
     language: "Язык",
     about_title: "О Zenvoria",
-    about_text: "Zenvoria — быстрое и безопасное пополнение игр, подарочные карты и Telegram Stars/Premium. Работает на базе YuPay.",
+    about_text: "Zenvoria — быстрое и безопасное пополнение игр, подарочные карты и Telegram Stars/Premium. Круглосуточная мгновенная доставка и удобная оплата.",
     close_app: "Закрыть приложение",
     som: "сум",
     lang_toast: "Язык: Русский 🇷🇺",
+    snow_on: "Снег включён ❄️",
+    snow_off: "Снег выключен",
   },
   en: {
     brand_sub: "Game Top-Up & Cards",
@@ -302,10 +306,12 @@ const I18N = {
     guest: "Guest",
     language: "Language",
     about_title: "About Zenvoria",
-    about_text: "Zenvoria — fast and secure game top-ups, gift cards and Telegram Stars/Premium. Powered by YuPay.",
+    about_text: "Zenvoria — fast and secure game top-ups, gift cards and Telegram Stars/Premium. 24/7 instant delivery and convenient payments.",
     close_app: "Close app",
     som: "so'm",
     lang_toast: "Language: English 🇬🇧",
+    snow_on: "Snow enabled ❄️",
+    snow_off: "Snow disabled",
   },
 };
 
@@ -501,7 +507,17 @@ async function renderHome(v) {
       <button class="cta" onclick="setRoute('catalog')">${esc(t('hero_cta'))}</button>
     </div>
     <div class="section">
-      <div class="admin-card" style="text-align:center">
+      <div class="admin-card wallet-card" style="text-align:center">
+        <svg class="snow-cap snow-cap-wallet" viewBox="0 0 360 22" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="snowGradWallet" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+              <stop offset="70%" stop-color="#dff2ff" stop-opacity="0.92"/>
+              <stop offset="100%" stop-color="#b7ddf8" stop-opacity="0.7"/>
+            </linearGradient>
+          </defs>
+          <path fill="url(#snowGradWallet)" d="M0,15 Q18,2 42,8 Q66,14 90,6 Q116,-1 142,8 Q168,16 196,6 Q222,-2 248,8 Q274,15 300,6 Q326,-1 344,10 Q352,14 360,16 L360,22 L0,22 Z"/>
+        </svg>
         <div class="admin-card-head" style="justify-content:center">
           <div class="admin-card-title">${esc(t('wallet_title'))}</div>
         </div>
@@ -1149,8 +1165,70 @@ async function checkAdmin() {
   } catch { state.isAdmin = false; }
 }
 
+// ---------- December Snowfall ----------
+function initSnow() {
+  const layer = document.getElementById('snow-layer');
+  const toggleBtn = document.getElementById('snow-toggle');
+  if (!layer) return;
+
+  const symbols = ['❄', '❅', '✻', '✶', '*'];
+  const count = 34;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('span');
+    const isDot = i % 3 === 0;
+    const size = isDot ? (3 + Math.random() * 4.5) : (10 + Math.random() * 11);
+    const left = Math.random() * 100;
+    const duration = 8 + Math.random() * 11;
+    const delay = -Math.random() * duration;
+    const sway = (Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 28);
+    const opacity = isDot ? (0.4 + Math.random() * 0.45) : (0.5 + Math.random() * 0.45);
+    el.className = isDot ? 'snowflake dot' : 'snowflake';
+    el.style.left = `${left.toFixed(2)}%`;
+    el.style.animationDuration = `${duration.toFixed(2)}s`;
+    el.style.animationDelay = `${delay.toFixed(2)}s`;
+    el.style.setProperty('--sway', `${sway.toFixed(1)}px`);
+    el.style.opacity = opacity.toFixed(2);
+    if (isDot) {
+      el.style.width = `${size.toFixed(1)}px`;
+      el.style.height = `${size.toFixed(1)}px`;
+    } else {
+      el.style.fontSize = `${size.toFixed(1)}px`;
+      el.textContent = symbols[i % symbols.length];
+    }
+    frag.appendChild(el);
+  }
+  layer.innerHTML = '';
+  layer.appendChild(frag);
+
+  let enabled = true;
+  try {
+    const saved = localStorage.getItem('zenvoria_snow');
+    if (saved === '0') enabled = false;
+  } catch {}
+
+  const applySnow = () => {
+    document.body.classList.toggle('snow-off', !enabled);
+    if (toggleBtn) {
+      toggleBtn.classList.toggle('active', enabled);
+      toggleBtn.setAttribute('aria-pressed', String(enabled));
+    }
+  };
+  applySnow();
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      enabled = !enabled;
+      try { localStorage.setItem('zenvoria_snow', enabled ? '1' : '0'); } catch {}
+      applySnow();
+      toast(t(enabled ? 'snow_on' : 'snow_off'), 1400);
+    });
+  }
+}
+
 initUser();
 applyStaticLang();
+initSnow();
 checkAdmin();
 loadWallet();
 syncLangFromServer();
