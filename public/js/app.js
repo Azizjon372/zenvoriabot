@@ -86,23 +86,34 @@ const I18N = {
     recent_orders: "📦 Oxirgi buyurtmalar",
     no_orders_short: "Buyurtmalar yo'q",
     topup_title: "Hisobni to'ldirish",
-    topup_sub: "Karta orqali to'lov",
+    topup_sub: "To'ldirish usulini tanlang",
+    topup_atm_title: "Bankomatdan to'ldirish",
+    topup_atm_sub: "Karta raqamiga to'lab chek yuboring",
+    topup_amount_step_sub: "To'ldirmoqchi bo'lgan summani kiriting",
     topup_amount_label: "Summa (so'm)",
+    topup_continue: "Davom etish →",
     topup_pay: "To'lash",
+    topup_back: "← Orqaga",
+    topup_change_amt: "← Summani o'zgartirish",
+    topup_card_title: "To'lov uchun karta raqami",
+    topup_copy: "Karta raqamini nusxalash",
+    topup_copied: "Nusxalandi ✓",
     enter_amount: "Summa kiriting",
     amount_line: "Summa",
     card_line: "Karta",
     name_line: "Ism",
-    upload_hint: "To'lov qilgach chek rasmini yuklang.",
-    upload_btn: "Rasm yuklash",
+    upload_hint: "To'lov qilgach chek rasmini tanlab yuboring.",
+    upload_btn: "Chekni yuborish",
     uploading: "Yuklanmoqda...",
     select_image: "Rasm tanlang",
-    image_too_big: "Rasm 2MB dan kichik bo'lsin",
+    image_too_big: "Rasm 10MB dan kichik bo'lsin",
     receipt_sent: "Chek adminga yuborildi ✅",
     guest: "Mehmon",
     language: "Til",
     about_title: "Zenvoria haqida",
     about_text: "Zenvoria — o'yinlarga donat, sovg'a kartalari va Telegram Stars/Premium ni tez va xavfsiz xarid qilish platformasi. 24/7 tezkor yetkazib berish va qulay to'lovlar.",
+    our_website: "Bizning veb-sayt",
+    contact_operator: "Operator bilan bog'lanish",
     close_app: "Ilovani yopish",
     som: "so'm",
     lang_toast: "Til: O'zbekcha 🇺🇿",
@@ -188,23 +199,34 @@ const I18N = {
     recent_orders: "📦 Последние заказы",
     no_orders_short: "Заказов нет",
     topup_title: "Пополнение баланса",
-    topup_sub: "Оплата по карте",
+    topup_sub: "Выберите способ пополнения",
+    topup_atm_title: "Пополнить через банкомат",
+    topup_atm_sub: "Оплата на карту и отправка чека",
+    topup_amount_step_sub: "Введите сумму пополнения",
     topup_amount_label: "Сумма (сум)",
+    topup_continue: "Продолжить →",
     topup_pay: "Оплатить",
+    topup_back: "← Назад",
+    topup_change_amt: "← Изменить сумму",
+    topup_card_title: "Номер карты для оплаты",
+    topup_copy: "Скопировать номер карты",
+    topup_copied: "Скопировано ✓",
     enter_amount: "Введите сумму",
     amount_line: "Сумма",
     card_line: "Карта",
     name_line: "Имя",
-    upload_hint: "После оплаты загрузите фото чека.",
-    upload_btn: "Загрузить фото",
+    upload_hint: "После оплаты выберите фото чека и отправьте.",
+    upload_btn: "Отправить чек",
     uploading: "Загрузка...",
     select_image: "Выберите изображение",
-    image_too_big: "Размер изображения должен быть меньше 2 МБ",
+    image_too_big: "Размер изображения должен быть меньше 10 МБ",
     receipt_sent: "Чек отправлен админу ✅",
     guest: "Гость",
     language: "Язык",
     about_title: "О Zenvoria",
     about_text: "Zenvoria — быстрое и безопасное пополнение игр, подарочные карты и Telegram Stars/Premium. Круглосуточная мгновенная доставка и удобная оплата.",
+    our_website: "Наш веб-сайт",
+    contact_operator: "Связаться с оператором",
     close_app: "Закрыть приложение",
     som: "сум",
     lang_toast: "Язык: Русский 🇷🇺",
@@ -290,23 +312,34 @@ const I18N = {
     recent_orders: "📦 Recent orders",
     no_orders_short: "No orders",
     topup_title: "Top up balance",
-    topup_sub: "Pay by card",
+    topup_sub: "Choose a top-up method",
+    topup_atm_title: "Top up via ATM",
+    topup_atm_sub: "Transfer to card and upload receipt",
+    topup_amount_step_sub: "Enter the amount to top up",
     topup_amount_label: "Amount (UZS)",
+    topup_continue: "Continue →",
     topup_pay: "Pay",
+    topup_back: "← Back",
+    topup_change_amt: "← Change amount",
+    topup_card_title: "Card number for payment",
+    topup_copy: "Copy card number",
+    topup_copied: "Copied ✓",
     enter_amount: "Enter amount",
     amount_line: "Amount",
     card_line: "Card",
     name_line: "Name",
-    upload_hint: "After paying, upload the receipt photo.",
-    upload_btn: "Upload image",
+    upload_hint: "After paying, choose and send the receipt photo.",
+    upload_btn: "Send receipt",
     uploading: "Uploading...",
     select_image: "Select an image",
-    image_too_big: "Image must be under 2MB",
+    image_too_big: "Image must be under 10MB",
     receipt_sent: "Receipt sent to admin ✅",
     guest: "Guest",
     language: "Language",
     about_title: "About Zenvoria",
     about_text: "Zenvoria — fast and secure game top-ups, gift cards and Telegram Stars/Premium. 24/7 instant delivery and convenient payments.",
+    our_website: "Our website",
+    contact_operator: "Contact operator",
     close_app: "Close app",
     som: "so'm",
     lang_toast: "Language: English 🇬🇧",
@@ -999,84 +1032,158 @@ async function readAndCompressImage(file) {
   }
 }
 
+const TOPUP_CARD_RAW = '9860170130162846';
+const TOPUP_CARD_DISPLAY = '9860 1701 3016 2846';
+const TOPUP_HOLDER = 'Azizjon Ravshanov';
+const TOPUP_PRESETS = [25000, 50000, 100000, 250000];
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return fallbackCopy(text);
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch {}
+  document.body.removeChild(ta);
+  return Promise.resolve();
+}
+
 function openTopup() {
   openModal(`
     <div class="product-title" style="font-size:18px;margin-bottom:4px">${esc(t('topup_title'))}</div>
     <div class="product-sub" style="margin-bottom:14px">${esc(t('topup_sub'))}</div>
-    <div class="field"><label>${esc(t('topup_amount_label'))}</label><input id="topup-amount" type="number" step="1000" min="1000" placeholder="10000" /></div>
-    <button class="btn btn-primary" id="topup-pay">${esc(t('topup_pay'))}</button>
-    <div id="topup-result" style="margin-top:12px"></div>
+    <button type="button" class="topup-method-btn" id="topup-atm-btn">
+      <div class="topup-method-icon">🏧</div>
+      <div>
+        <div class="topup-method-title">${esc(t('topup_atm_title'))}</div>
+        <div class="topup-method-sub">${esc(t('topup_atm_sub'))}</div>
+      </div>
+      <div class="topup-method-arrow">›</div>
+    </button>
   `);
-  const btn = document.getElementById('topup-pay');
-  if (btn) {
+  const atmBtn = document.getElementById('topup-atm-btn');
+  if (atmBtn) atmBtn.addEventListener('click', () => openTopupAmountStep());
+}
+
+function openTopupAmountStep(initialAmt = '') {
+  openModal(`
+    <button type="button" class="topup-back" id="topup-back-methods">${esc(t('topup_back'))}</button>
+    <div class="product-title" style="font-size:18px;margin-bottom:4px">${esc(t('topup_atm_title'))}</div>
+    <div class="product-sub" style="margin-bottom:14px">${esc(t('topup_amount_step_sub'))}</div>
+    <div class="field"><label>${esc(t('topup_amount_label'))}</label><input id="topup-amount" type="number" inputmode="numeric" step="1000" min="1000" value="${esc(initialAmt)}" placeholder="50000" /></div>
+    <div class="topup-presets">
+      ${TOPUP_PRESETS.map(p => `<button type="button" class="topup-preset" data-amt="${p}">${Number(p).toLocaleString('uz-UZ')} ${esc(t('som'))}</button>`).join('')}
+    </div>
+    <button type="button" class="btn btn-primary" id="topup-continue">${esc(t('topup_continue'))}</button>
+  `);
+  document.getElementById('topup-back-methods')?.addEventListener('click', openTopup);
+  const amtInput = document.getElementById('topup-amount');
+  document.querySelectorAll('.topup-preset').forEach(btn => {
     btn.addEventListener('click', () => {
-      const amt = Number(document.getElementById('topup-amount').value);
-      if (!isFinite(amt) || amt <= 0) { toast(t('enter_amount')); return; }
-      const res = document.getElementById('topup-result');
-      if (res) res.innerHTML = `
-        <div class="order-code">
-          ${esc(t('amount_line'))}: ${Number(amt).toLocaleString('uz-UZ')} ${esc(t('som'))}<br/>
-          ${esc(t('card_line'))}: 9860170130162846<br/>
-          ${esc(t('name_line'))}: Azizjon Ravshanov
-        </div>
-        <p style="font-size:12px;color:var(--muted);margin-top:8px">${esc(t('upload_hint'))}</p>
-        <div style="margin-top:10px">
-          <input type="file" id="topup-file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic" />
-          <div id="topup-preview"></div>
-          <div id="topup-status" style="font-size:12px;margin-top:8px;color:var(--muted)"></div>
-          <button class="btn btn-secondary" id="topup-upload" style="margin-top:8px" disabled>${esc(t('upload_btn'))}</button>
-        </div>
-      `;
-      const fileInput = document.getElementById('topup-file');
-      const preview = document.getElementById('topup-preview');
-      const statusEl = document.getElementById('topup-status');
-      const uploadBtn = document.getElementById('topup-upload');
-      if (fileInput && preview && uploadBtn) {
-        fileInput.addEventListener('change', async () => {
-          const f = fileInput.files && fileInput.files[0];
-          preview.dataset.base64 = '';
-          uploadBtn.disabled = true;
-          if (statusEl) { statusEl.textContent = ''; statusEl.style.color = 'var(--muted)'; }
-          if (!f) { preview.innerHTML = ''; return; }
-          if (f.size > 10 * 1024 * 1024) {
-            toast(t('image_too_big'));
-            if (statusEl) { statusEl.textContent = t('image_too_big'); statusEl.style.color = 'var(--bad)'; }
-            fileInput.value = '';
-            return;
-          }
-          try {
-            const compressed = await readAndCompressImage(f);
-            preview.innerHTML = `<img src="${compressed}" style="max-width:100%;border-radius:12px;margin-top:8px" />`;
-            preview.dataset.base64 = compressed;
-            uploadBtn.disabled = false;
-          } catch (e) {
-            const msg = e?.message || 'Image read error';
-            toast(msg);
-            if (statusEl) { statusEl.textContent = msg; statusEl.style.color = 'var(--bad)'; }
-          }
-        });
+      if (amtInput) amtInput.value = btn.dataset.amt;
+      document.querySelectorAll('.topup-preset').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  document.getElementById('topup-continue')?.addEventListener('click', () => {
+    const amt = Number(amtInput?.value);
+    if (!isFinite(amt) || amt < 1000) { toast(t('enter_amount')); return; }
+    openTopupReceiptStep(amt);
+  });
+  amtInput?.focus();
+}
+
+function openTopupReceiptStep(amt) {
+  openModal(`
+    <button type="button" class="topup-back" id="topup-back-amount">${esc(t('topup_change_amt'))}</button>
+    <div class="product-title" style="font-size:18px;margin-bottom:10px">${esc(t('topup_atm_title'))}</div>
+    <div class="topup-card">
+      <div class="topup-card-label">${esc(t('topup_card_title'))}</div>
+      <div class="topup-card-number">${esc(TOPUP_CARD_DISPLAY)}</div>
+      <button type="button" class="topup-copy-btn" id="topup-copy-btn">${esc(t('topup_copy'))}</button>
+      <div class="topup-card-meta">
+        <span>${esc(TOPUP_HOLDER)}</span>
+        <b>${Number(amt).toLocaleString('uz-UZ')} ${esc(t('som'))}</b>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px">${esc(t('upload_hint'))}</p>
+    <input type="file" id="topup-file" class="topup-file-input" accept="image/*,.jpg,.jpeg,.png,.webp,.heic" />
+    <div id="topup-preview"></div>
+    <div id="topup-status" style="font-size:12px;margin-top:8px;color:var(--muted)"></div>
+    <button type="button" class="btn btn-primary" id="topup-upload" style="margin-top:10px" disabled>${esc(t('upload_btn'))}</button>
+  `);
+
+  document.getElementById('topup-back-amount')?.addEventListener('click', () => openTopupAmountStep(String(amt)));
+  const copyBtn = document.getElementById('topup-copy-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      await copyText(TOPUP_CARD_RAW);
+      copyBtn.classList.add('copied');
+      copyBtn.textContent = t('topup_copied');
+      toast(t('topup_copied'), 1500);
+      setTimeout(() => {
+        copyBtn.classList.remove('copied');
+        copyBtn.textContent = t('topup_copy');
+      }, 2200);
+    });
+  }
+
+  const fileInput = document.getElementById('topup-file');
+  const preview = document.getElementById('topup-preview');
+  const statusEl = document.getElementById('topup-status');
+  const uploadBtn = document.getElementById('topup-upload');
+  if (fileInput && preview && uploadBtn) {
+    fileInput.addEventListener('change', async () => {
+      const f = fileInput.files && fileInput.files[0];
+      preview.dataset.base64 = '';
+      uploadBtn.disabled = true;
+      if (statusEl) { statusEl.textContent = ''; statusEl.style.color = 'var(--muted)'; }
+      if (!f) { preview.innerHTML = ''; return; }
+      if (f.size > 10 * 1024 * 1024) {
+        toast(t('image_too_big'));
+        if (statusEl) { statusEl.textContent = t('image_too_big'); statusEl.style.color = 'var(--bad)'; }
+        fileInput.value = '';
+        return;
       }
-      if (uploadBtn) {
-        uploadBtn.addEventListener('click', async () => {
-          const base64 = preview ? preview.dataset.base64 : '';
-          if (!base64) { toast(t('select_image')); return; }
-          uploadBtn.disabled = true;
-          uploadBtn.textContent = t('uploading');
-          if (statusEl) { statusEl.textContent = t('uploading'); statusEl.style.color = 'var(--muted)'; }
-          try {
-            await api('/topup/receipt', { method: 'POST', body: JSON.stringify({ amount: amt, image_base64: base64 }) });
-            toast(t('receipt_sent'));
-            if (statusEl) { statusEl.textContent = t('receipt_sent'); statusEl.style.color = 'var(--good)'; }
-            preview.dataset.base64 = '';
-            fileInput.value = '';
-          } catch (e) {
-            toast(e.message);
-            if (statusEl) { statusEl.textContent = e.message; statusEl.style.color = 'var(--bad)'; }
-            uploadBtn.disabled = false;
-          } finally {
-            uploadBtn.textContent = t('upload_btn');
-          }
-        });
+      try {
+        const compressed = await readAndCompressImage(f);
+        preview.innerHTML = `<img src="${compressed}" style="max-width:100%;border-radius:12px;margin-top:8px" />`;
+        preview.dataset.base64 = compressed;
+        uploadBtn.disabled = false;
+      } catch (e) {
+        const msg = e?.message || 'Image read error';
+        toast(msg);
+        if (statusEl) { statusEl.textContent = msg; statusEl.style.color = 'var(--bad)'; }
+      }
+    });
+  }
+  if (uploadBtn) {
+    uploadBtn.addEventListener('click', async () => {
+      const base64 = preview ? preview.dataset.base64 : '';
+      if (!base64) { toast(t('select_image')); return; }
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = t('uploading');
+      if (statusEl) { statusEl.textContent = t('uploading'); statusEl.style.color = 'var(--muted)'; }
+      try {
+        await api('/topup/receipt', { method: 'POST', body: JSON.stringify({ amount: amt, image_base64: base64 }) });
+        toast(t('receipt_sent'));
+        if (statusEl) { statusEl.textContent = t('receipt_sent'); statusEl.style.color = 'var(--good)'; }
+        preview.dataset.base64 = '';
+        fileInput.value = '';
+      } catch (e) {
+        toast(e.message);
+        if (statusEl) { statusEl.textContent = e.message; statusEl.style.color = 'var(--bad)'; }
+        uploadBtn.disabled = false;
+      } finally {
+        uploadBtn.textContent = t('upload_btn');
       }
     });
   }
@@ -1106,6 +1213,30 @@ async function renderProfile(v) {
       </div>
     </div>
     <div class="section">
+      <div class="profile-links">
+        <a href="https://zenvoria.uz" target="_blank" rel="noopener noreferrer" class="profile-link-row" id="profile-website-link">
+          <div class="profile-link-left">
+            <div class="profile-link-icon">🌐</div>
+            <div>
+              <div class="profile-link-title">${esc(t('our_website'))}</div>
+              <div class="profile-link-sub">zenvoria.uz</div>
+            </div>
+          </div>
+          <span class="profile-link-arrow">›</span>
+        </a>
+        <a href="https://t.me/Aziz_Ravshanoff" target="_blank" rel="noopener noreferrer" class="profile-link-row" id="profile-operator-link">
+          <div class="profile-link-left">
+            <div class="profile-link-icon">💬</div>
+            <div>
+              <div class="profile-link-title">${esc(t('contact_operator'))}</div>
+              <div class="profile-link-sub">@Aziz_Ravshanoff</div>
+            </div>
+          </div>
+          <span class="profile-link-arrow">›</span>
+        </a>
+      </div>
+    </div>
+    <div class="section">
       <div class="section-title" style="margin-bottom:10px">${esc(t('about_title'))}</div>
       <div class="product" style="font-size:13px;color:var(--muted);line-height:1.6">
         ${esc(t('about_text'))}
@@ -1113,6 +1244,20 @@ async function renderProfile(v) {
     </div>
     <button class="btn btn-secondary" onclick="window.Telegram?.WebApp?.close()">${esc(t('close_app'))}</button>
   `;
+  const webLink = document.getElementById('profile-website-link');
+  if (webLink && window.Telegram?.WebApp?.openLink) {
+    webLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.Telegram.WebApp.openLink('https://zenvoria.uz');
+    });
+  }
+  const opLink = document.getElementById('profile-operator-link');
+  if (opLink && window.Telegram?.WebApp?.openTelegramLink) {
+    opLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.Telegram.WebApp.openTelegramLink('https://t.me/Aziz_Ravshanoff');
+    });
+  }
   try {
     const b = await api('/balance');
     const el = document.getElementById('user-balance');

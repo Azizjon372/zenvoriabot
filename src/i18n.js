@@ -17,7 +17,7 @@ const MESSAGES = {
     btn_lang: "🌐 Til",
     topup_choose:
       "💳 Hisobni to'ldirish usulini tanlang:",
-    topup_btn_card: "💳 Karta orqali (chek yuborish)",
+    topup_btn_card: "🏧 Bankomatdan to'ldirish",
     topup_btn_admin: "👨‍💼 Admin orqali to'ldirish",
     topup_btn_contact_admin: "💬 Admin bilan bog'lanish",
     topup_btn_custom_amt: "✍️ Boshqa summa kiritish",
@@ -32,7 +32,7 @@ const MESSAGES = {
       "✅ Admin orqali to'ldirish so'rovingiz yuborildi (#{id})!\nSumma: {uzs} so'm (~${usd})\nTelegram ID: {user_id}\n\nAdmin tasdiqlagach balansingiz to'ldiriladi va sizga xabar keladi.",
     topup_admin_cancelled: "Bekor qilindi.",
     topup_info:
-      "💳 Hisobni to'ldirish uchun:\nKarta: 9860170130162846\nIsm: Azizjon Ravshanov\n\nTo'lov qilgach chek rasmini shu botga yuboring.\nIzohda summani so'mda yozing (masalan: 50000).",
+      "💳 Hisobni to'ldirish uchun:\nKarta: 9860 1701 3016 2846\nIsm: Azizjon Ravshanov\n\nTo'lov qilgach chek rasmini shu botga yuboring.\nIzohda summani so'mda yozing (masalan: 50000).",
     wallet_balance: "💰 Sizning hamyoningiz:\n{uzs} so'm (${usd})",
     no_orders: "Sizda hali buyurtmalar yo'q.",
     orders_header: "📦 Oxirgi buyurtmalaringiz:",
@@ -112,7 +112,7 @@ const MESSAGES = {
     btn_lang: "🌐 Язык",
     topup_choose:
       "💳 Выберите способ пополнения баланса:",
-    topup_btn_card: "💳 Картой (отправить чек)",
+    topup_btn_card: "🏧 Пополнить через банкомат",
     topup_btn_admin: "👨‍💼 Пополнить через админа",
     topup_btn_contact_admin: "💬 Написать админу",
     topup_btn_custom_amt: "✍️ Другая сумма",
@@ -127,7 +127,7 @@ const MESSAGES = {
       "✅ Запрос на пополнение через админа отправлен (#{id})!\nСумма: {uzs} сум (~${usd})\nTelegram ID: {user_id}\n\nПосле подтверждения админом баланс обновится и придёт уведомление.",
     topup_admin_cancelled: "Отменено.",
     topup_info:
-      "💳 Для пополнения баланса:\nКарта: 9860170130162846\nИмя: Azizjon Ravshanov\n\nПосле оплаты отправьте фото чека этому боту.\nВ подписи укажите сумму в сумах (например: 50000).",
+      "💳 Для пополнения баланса:\nКарта: 9860 1701 3016 2846\nИмя: Azizjon Ravshanov\n\nПосле оплаты отправьте фото чека этому боту.\nВ подписи укажите сумму в сумах (например: 50000).",
     wallet_balance: "💰 Ваш кошелёк:\n{uzs} сум (${usd})",
     no_orders: "У вас пока нет заказов.",
     orders_header: "📦 Ваши последние заказы:",
@@ -207,7 +207,7 @@ const MESSAGES = {
     btn_lang: "🌐 Language",
     topup_choose:
       "💳 Choose a top-up method:",
-    topup_btn_card: "💳 By card (send receipt)",
+    topup_btn_card: "🏧 Top up via ATM",
     topup_btn_admin: "👨‍💼 Top up via admin",
     topup_btn_contact_admin: "💬 Contact admin",
     topup_btn_custom_amt: "✍️ Enter custom amount",
@@ -222,7 +222,7 @@ const MESSAGES = {
       "✅ Your admin top-up request was sent (#{id})!\nAmount: {uzs} so'm (~${usd})\nTelegram ID: {user_id}\n\nYour balance will be credited once the admin approves it.",
     topup_admin_cancelled: "Cancelled.",
     topup_info:
-      "💳 To top up your balance:\nCard: 9860170130162846\nName: Azizjon Ravshanov\n\nAfter payment, send the receipt photo to this bot.\nInclude the amount in UZS in the caption (e.g. 50000).",
+      "💳 To top up your balance:\nCard: 9860 1701 3016 2846\nName: Azizjon Ravshanov\n\nAfter payment, send the receipt photo to this bot.\nInclude the amount in UZS in the caption (e.g. 50000).",
     wallet_balance: "💰 Your wallet:\n{uzs} so'm (${usd})",
     no_orders: "You have no orders yet.",
     orders_header: "📦 Your recent orders:",

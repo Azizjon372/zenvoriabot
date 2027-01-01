@@ -149,6 +149,15 @@ input::placeholder{color:var(--muted)}
 .profile-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--border)}
 .profile-row .label{font-size:12px;font-weight:600;color:var(--muted)}
 .profile-row .value{font-size:13px;font-weight:800;color:var(--accent2)}
+.profile-links{display:flex;flex-direction:column;gap:8px}
+.profile-link-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shine);color:var(--text);text-decoration:none;transition:border-color .2s,background .2s,transform .12s}
+.profile-link-row:hover{border-color:var(--accent);background:var(--card2)}
+.profile-link-row:active{transform:scale(.98)}
+.profile-link-left{display:flex;align-items:center;gap:10px;min-width:0}
+.profile-link-icon{width:36px;height:36px;flex-shrink:0;border-radius:12px;background:var(--card2);border:1px solid var(--border);display:grid;place-items:center;font-size:17px}
+.profile-link-title{font-size:13px;font-weight:700}
+.profile-link-sub{font-size:12px;color:var(--accent2);font-weight:600;margin-top:1px}
+.profile-link-arrow{color:var(--muted);font-size:18px;font-weight:700;flex-shrink:0}
 
 /* Empty / loading */
 .empty{text-align:center;padding:44px 20px;color:var(--muted)}
@@ -182,6 +191,28 @@ input::placeholder{color:var(--muted)}
 .admin-btn{border-radius:12px;padding:11px 15px;font-size:13px}
 .admin-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:14px;font-size:13px}
 .admin-item .meta{color:var(--muted);font-size:11px}
+
+/* Top-up modal (ATM flow + large card number) */
+.topup-back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--accent2);font-size:13px;font-weight:700;padding:2px 0;margin-bottom:10px;cursor:pointer}
+.topup-method-btn{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:16px;border:1px solid var(--border);background:var(--card2);color:var(--text);cursor:pointer;transition:border-color .2s,background .2s,transform .12s;margin-bottom:10px}
+.topup-method-btn:hover{border-color:var(--accent);background:rgba(139,108,255,.16)}
+.topup-method-btn:active{transform:scale(.98)}
+.topup-method-icon{width:44px;height:44px;flex-shrink:0;border-radius:14px;background:var(--grad);display:grid;place-items:center;font-size:22px;box-shadow:0 6px 16px rgba(139,108,255,.3),var(--shine)}
+.topup-method-title{font-size:15px;font-weight:800}
+.topup-method-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.topup-method-arrow{margin-left:auto;color:var(--muted);font-size:18px;font-weight:700}
+.topup-presets{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.topup-preset{padding:10px 8px;border-radius:12px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;transition:border-color .2s,background .2s}
+.topup-preset:hover,.topup-preset.active{border-color:var(--accent2);background:rgba(79,224,247,.16);color:#fff}
+.topup-card{padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(139,108,255,.28),rgba(79,224,247,.16));border:1px solid rgba(139,108,255,.45);box-shadow:0 10px 26px rgba(0,0,0,.28),var(--shine);margin-bottom:14px}
+.topup-card-label{font-size:11px;font-weight:700;color:#c9d3f5;text-transform:uppercase;letter-spacing:.06em}
+.topup-card-number{margin-top:8px;font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace;font-size:22px;font-weight:800;letter-spacing:.08em;color:#fff;font-variant-numeric:tabular-nums;word-spacing:2px;user-select:all;text-shadow:0 2px 10px rgba(79,224,247,.3)}
+.topup-copy-btn{margin-top:10px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:background .2s,border-color .2s}
+.topup-copy-btn:active{transform:scale(.98)}
+.topup-copy-btn.copied{background:rgba(69,224,154,.22);border-color:rgba(69,224,154,.5);color:var(--good)}
+.topup-card-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#dfe4fa}
+.topup-card-meta b{color:var(--accent2);font-weight:800;font-size:13px}
+.topup-file-input{width:100%;padding:12px;border-radius:14px;border:1px dashed var(--accent);background:var(--card2);color:var(--muted);font-size:13px;cursor:pointer}
 
 /* December Snowfall */
 .snow-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:35;transition:opacity .35s ease}
