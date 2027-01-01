@@ -1,13 +1,38 @@
-const BASE = process.env.YUPAY_BASE_URL || 'https://api.yupay.uz';
-const KEY = process.env.YUPAY_API_KEY || 'ypk_QruWRKzgU0U2mYQoRPV_lup9NCz5qAbBMGKQp5wgq_Hl0hGiDZMLcQv0HFPrz7H-KJXAEjTSmPU';
+const fs = require('fs');
+const path = require('path');
 
-async function request(path, { method = 'GET', body, query } = {}) {
-  const url = new URL(path, BASE);
-  if (query) for (const [k, v] of Object.entries(query)) if (v != null) url.searchParams.set(k, v);
+const BASE = process.env.YUPAY_BASE_URL || 'https://api.yupay.uz';
+const LOCAL_CATALOG_PATH = path.join(__dirname, '..', 'catalog.json');
+
+let localCatalogCache = null;
+function loadLocalCatalog() {
+  if (localCatalogCache) return localCatalogCache;
+  const raw = fs.readFileSync(LOCAL_CATALOG_PATH, 'utf8');
+  localCatalogCache = JSON.parse(raw);
+  return localCatalogCache;
+}
+
+function getApiKey() {
+  return process.env.YUPAY_API_KEY || '';
+}
+
+async function request(reqPath, { method = 'GET', body, query } = {}) {
+  const key = getApiKey();
+  if (!key) {
+    const err = new Error('YUPAY_API_KEY is not configured');
+    err.status = 503;
+    throw err;
+  }
+  const url = new URL(reqPath, BASE);
+  if (query) {
+    for (const [k, v] of Object.entries(query)) {
+      if (v != null) url.searchParams.set(k, v);
+    }
+  }
   const res = await fetch(url, {
     method,
     headers: {
-      'Authorization': `Bearer ${KEY}`,
+      'Authorization': `Bearer ${key}`,
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     },
@@ -27,7 +52,13 @@ async function request(path, { method = 'GET', body, query } = {}) {
 
 module.exports = {
   me: () => request('/merchant/v1/me'),
-  catalog: () => request('/merchant/v1/catalog'),
+  catalog: async () => {
+    if (!getApiKey() && fs.existsSync(LOCAL_CATALOG_PATH)) {
+      console.warn('[AI Studio] YUPAY_API_KEY not set — serving bundled catalog.json.');
+      return loadLocalCatalog();
+    }
+    return request('/merchant/v1/catalog');
+  },
   validatePlayer: (body) => request('/merchant/v1/validate/player', { method: 'POST', body }),
   createOrder: (order) => request('/merchant/v1/orders', { method: 'POST', body: order }),
   getOrder: (id) => request(`/merchant/v1/orders/${encodeURIComponent(id)}`),

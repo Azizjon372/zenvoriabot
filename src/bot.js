@@ -1,206 +1,322 @@
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const { Telegraf, Markup } = require('telegraf');
 const db = require('./db');
+const { t, langKeyboard, normalizeLang } = require('./i18n');
+const { verifyTelegramRecipient } = require('./telegramCheck');
+const { attachAdminHandlers } = require('./adminBot');
+const {
+  UZS_RATE,
+  fmtUzs,
+  fmtUsd,
+  registerUserBot,
+  notifyAdminsNewReceipt,
+} = require('./notify');
 
-const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
-const admin = require('./admin');
+const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const ADMIN_TOKEN = process.env.ADMIN_BOT_TOKEN;
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
+const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 
-function miniAppKeyboard() {
-  if (!PUBLIC_URL || PUBLIC_URL.indexOf('https://') !== 0) return Markup.inlineKeyboard([[Markup.button.callback('Open app', 'open_app')]]);
-  return Markup.inlineKeyboard([[Markup.button.webApp('🎮 Open Zenvoria', PUBLIC_URL)]]);
+function miniAppButton(lang) {
+  if (!PUBLIC_URL || PUBLIC_URL.indexOf('https://') !== 0) {
+    return Markup.button.callback(t(lang, 'open_app_btn'), 'open_app');
+  }
+  return Markup.button.webApp(t(lang, 'open_app_btn'), PUBLIC_URL);
 }
 
-bot.start(async (ctx) => {
-  db.upsertUser({ id: ctx.from.id, username: ctx.from.username, first_name: ctx.from.first_name, last_name: ctx.from.last_name });
-  await ctx.reply(
-    `Welcome to Zenvoria, ${ctx.from.first_name || 'friend'}! 🎮\n\nTop up your favorite games, buy gift cards and Telegram Stars/Premium — fast and secure.\n\nTap the button below to open the mini app.`,
-    miniAppKeyboard()
-  );
-});
-
-bot.command('app', async (ctx) => {
-  await ctx.reply('Open the Zenvoria mini app:', miniAppKeyboard());
-});
-
-const TOPUP_INFO = `Hisobni to'ldirish uchun:\nKarta: 9860170130162846\nIsm: Azizjon Ravshanov`;
-bot.command('hisobni', async (ctx) => ctx.reply(TOPUP_INFO));
-bot.command('hisobni_toldirish', async (ctx) => ctx.reply(TOPUP_INFO));
-bot.hears(/^\/hisobni\s*to['’]?ldirish/i, async (ctx) => ctx.reply(TOPUP_INFO));
-
-function isAdminCtx(ctx) { return admin.isAdmin(ctx.from?.id); }
-
-function adminMenuKeyboard() {
+function userMainKeyboard(lang) {
   return Markup.inlineKeyboard([
-    [Markup.button.callback('💰 Balance', 'adm_balance'), Markup.button.callback('📦 Orders', 'adm_orders')],
-    [Markup.button.callback('📊 Stats', 'adm_stats'), Markup.button.callback('👥 Users', 'adm_users')],
-    [Markup.button.callback('🔄 Refresh order', 'adm_refresh'), Markup.button.callback('📣 Broadcast', 'adm_broadcast')],
+    [miniAppButton(lang)],
+    [
+      Markup.button.callback(t(lang, 'btn_balance'), 'u_balance'),
+      Markup.button.callback(t(lang, 'btn_topup'), 'u_topup'),
+    ],
+    [
+      Markup.button.callback(t(lang, 'btn_orders'), 'u_orders'),
+      Markup.button.callback(t(lang, 'btn_check'), 'u_check'),
+    ],
+    [Markup.button.callback(t(lang, 'btn_lang'), 'u_lang')],
   ]);
 }
 
-bot.command('balance', async (ctx) => {
-  const admins = (process.env.ADMIN_TELEGRAM_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!admins.includes(String(ctx.from.id))) return ctx.reply('Sizga taqiqlangan.');
-  try {
-    const axios = null;
-    const yupay = require('./yupay');
-    const m = await yupay.me();
-    await ctx.reply(`Merchant: ${m.title}\nStatus: ${m.status}\nBalance: $${m.balance_usd}\nID: ${m.merchant_id}`);
-  } catch (e) { await ctx.reply('Error: ' + e.message); }
-});
+function parseAmountFromCaption(caption) {
+  if (!caption) return 0;
+  const cleaned = String(caption).replace(/[\s,._]/g, '');
+  const m = cleaned.match(/(\d{3,10})/);
+  if (!m) return 0;
+  const val = Number(m[1]);
+  return Number.isFinite(val) && val > 0 ? val : 0;
+}
 
-bot.command('orders', async (ctx) => {
-  const admins = (process.env.ADMIN_TELEGRAM_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!admins.includes(String(ctx.from.id))) return ctx.reply('Sizga taqiqlangan.');
-  const rows = db.getAllOrders(20);
-  if (!rows.length) return ctx.reply('No orders yet.');
-  const lines = rows.map(r => `#${r.id} ${r.sku_name || r.sku_id} — ${r.status} — $${r.price_usd} (user ${r.telegram_user_id})`);
-  await ctx.reply(lines.join('\n'));
-});
-
-bot.command('admin', async (ctx) => {
-  // Only the admin id may open the admin panel; others get no reply.
-  if (!isAdminCtx(ctx)) return;
-  await ctx.reply('🛠 Admin panel', adminMenuKeyboard());
-});
-
-// Top up a user's balance by Telegram id: /addbalance <telegram_id> <amount>
-bot.command('addbalance', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
-  const parts = (ctx.message.text || '').trim().split(/\s+/);
-  const tid = Number(parts[1]);
-  const amt = Number(parts[2]);
-  if (!tid || !isFinite(amt)) return ctx.reply('Usage: /addbalance <telegram_id> <amount>');
-  const bal = db.addUserBalance(tid, amt);
-  await ctx.reply(`Balance updated. User ${tid} new balance: $${Number(bal).toFixed(2)}`);
-});
-
-bot.command('stats', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
-  const users = db.countUsers();
-  const orders = db.countOrders();
-  const byStatus = db.ordersByStatus();
-  const rev = db.revenueUsd();
-  const lines = [
-    `👥 Users: ${users}`,
-    `📦 Orders: ${orders}`,
-    `💵 Revenue (delivered/paid): $${Number(rev).toFixed(2)}`,
-    '',
-    'By status:',
-    ...byStatus.map(s => `  ${s.status || 'unknown'}: ${s.c}`),
-  ];
-  await ctx.reply(lines.join('\n'));
-});
-
-bot.command('users', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
-  const rows = db.getAllUsers(20);
-  if (!rows.length) return ctx.reply('No users yet.');
-  const lines = rows.map(r => `#${r.telegram_id} ${r.first_name || ''} ${r.last_name || ''} @${r.username || '-'} (${r.created_at})`);
-  await ctx.reply(lines.join('\n'));
-});
-
-bot.command('orderinfo', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
-  const arg = (ctx.message.text || '').split(/\s+/)[1];
-  if (!arg) return ctx.reply('Usage: /orderinfo <merchant_order_id>');
-  const local = db.getOrderByMerchantId(arg);
-  if (!local) return ctx.reply('Order not found in DB.');
-  let remote = null;
-  try { remote = await require('./yupay').getOrder(arg); } catch (e) { remote = { error: e.message }; }
-  if (remote && !remote.error) {
-    db.updateOrder(arg, { status: remote.status, failure_reason: remote.failure_reason || null, delivery_json: remote.delivery ? JSON.stringify(remote.delivery) : null });
+function buildUserBot() {
+  if (!TOKEN) {
+    console.warn('[AI Studio] TELEGRAM_BOT_TOKEN not set — Telegram bot polling disabled.');
+    const stub = {
+      enabled: false,
+      telegram: {
+        setChatMenuButton: async () => {},
+        sendPhoto: async () => { throw new Error('Telegram bot not configured'); },
+        sendMessage: async () => { throw new Error('Telegram bot not configured'); },
+      },
+      launch: async () => {},
+      stop: () => {},
+    };
+    registerUserBot(stub);
+    return stub;
   }
-  const fresh = db.getOrderByMerchantId(arg);
-  const delivery = fresh.delivery_json ? JSON.parse(fresh.delivery_json) : null;
-  const lines = [
-    `Order #${fresh.id}`,
-    `Merchant: ${fresh.merchant_order_id}`,
-    `YuPay: ${fresh.order_id || '-'}`,
-    `User: ${fresh.telegram_user_id}`,
-    `SKU: ${fresh.sku_name || fresh.sku_id}`,
-    `Brand: ${fresh.brand_slug}`,
-    `Price: $${fresh.price_usd}`,
-    `Status: ${fresh.status}`,
-    fresh.failure_reason ? `Reason: ${fresh.failure_reason}` : '',
-    delivery ? `Delivery: ${JSON.stringify(delivery)}` : '',
-    `Created: ${fresh.created_at}`,
-  ].filter(Boolean);
-  await ctx.reply(lines.join('\n'));
-});
 
-// Broadcast: /broadcast <text>
-bot.command('broadcast', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.reply('Sizga taqiqlangan.');
-  const text = (ctx.message.text || '').replace(/^\/broadcast\s*/i, '').trim();
-  if (!text) return ctx.reply('Usage: /broadcast <message>');
-  const users = db.getAllUsers(10000);
-  let ok = 0, fail = 0;
-  for (const u of users) {
-    try { await bot.telegram.sendMessage(u.telegram_id, text); ok++; } catch { fail++; }
-    await new Promise(r => setTimeout(r, 40));
-  }
-  await ctx.reply(`Broadcast done. Sent: ${ok}, failed: ${fail}`);
-});
+  const bot = new Telegraf(TOKEN);
+  bot.enabled = true;
+  registerUserBot(bot);
 
-// Admin menu callbacks
-bot.action('adm_balance', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
-  try {
-    const yupay = require('./yupay');
-    const m = await yupay.me();
+  const getLang = (ctx) => db.getUserLang(ctx.from?.id);
+
+  const sendWelcome = async (ctx) => {
+    db.upsertUser({
+      id: ctx.from.id,
+      username: ctx.from.username,
+      first_name: ctx.from.first_name,
+      last_name: ctx.from.last_name,
+    });
+    const lang = getLang(ctx);
+    await ctx.reply(
+      t(lang, 'welcome', { name: ctx.from.first_name || 'friend' }),
+      userMainKeyboard(lang)
+    );
+  };
+
+  bot.start(async (ctx) => {
+    db.upsertUser({
+      id: ctx.from.id,
+      username: ctx.from.username,
+      first_name: ctx.from.first_name,
+      last_name: ctx.from.last_name,
+    });
+    const lang = getLang(ctx);
+    await ctx.reply(t(lang, 'choose_lang'), {
+      reply_markup: { inline_keyboard: langKeyboard('set_lang') },
+    });
+  });
+
+  // ---- Language Selection (UZ / RU / EN) ----
+  bot.command('lang', async (ctx) => {
+    await ctx.reply(t(getLang(ctx), 'choose_lang'), {
+      reply_markup: { inline_keyboard: langKeyboard('set_lang') },
+    });
+  });
+
+  bot.action('u_lang', async (ctx) => {
     await ctx.answerCbQuery();
-    await ctx.reply(`Merchant: ${m.title}\nStatus: ${m.status}\nBalance: $${m.balance_usd}\nID: ${m.merchant_id}`);
-  } catch (e) { await ctx.answerCbQuery('Error', { show_alert: true }); await ctx.reply('Error: ' + e.message); }
-});
-bot.action('adm_orders', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
-  const rows = db.getAllOrders(20);
-  await ctx.answerCbQuery();
-  if (!rows.length) return ctx.reply('No orders yet.');
-  const lines = rows.map(r => `#${r.id} ${r.sku_name || r.sku_id} — ${r.status} — $${r.price_usd} (user ${r.telegram_user_id})`);
-  await ctx.reply(lines.join('\n'));
-});
-bot.action('adm_stats', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
-  const users = db.countUsers();
-  const orders = db.countOrders();
-  const byStatus = db.ordersByStatus();
-  const rev = db.revenueUsd();
-  const lines = [`👥 Users: ${users}`, `📦 Orders: ${orders}`, `💵 Revenue: $${Number(rev).toFixed(2)}`, '', 'By status:', ...byStatus.map(s => `  ${s.status || 'unknown'}: ${s.c}`)];
-  await ctx.answerCbQuery();
-  await ctx.reply(lines.join('\n'));
-});
-bot.action('adm_users', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
-  const rows = db.getAllUsers(20);
-  await ctx.answerCbQuery();
-  if (!rows.length) return ctx.reply('No users yet.');
-  const lines = rows.map(r => `#${r.telegram_id} ${r.first_name || ''} @${r.username || '-'} (${r.created_at})`);
-  await ctx.reply(lines.join('\n'));
-});
-bot.action('adm_refresh', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
-  await ctx.answerCbQuery('Use /orderinfo <id>');
-  await ctx.reply('Send: /orderinfo <merchant_order_id>');
-});
-bot.action('adm_broadcast', async (ctx) => {
-  if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
-  await ctx.answerCbQuery();
-  await ctx.reply('Send: /broadcast <your message>');
-});
+    await ctx.reply(t(getLang(ctx), 'choose_lang'), {
+      reply_markup: { inline_keyboard: langKeyboard('set_lang') },
+    });
+  });
 
-bot.action('open_app', (ctx) => ctx.answerCbQuery('Set PUBLIC_URL in .env to enable the mini app.'));
+  bot.action(/^set_lang:(uz|ru|en)$/, async (ctx) => {
+    const lang = normalizeLang(ctx.match[1]);
+    db.upsertUser({
+      id: ctx.from.id,
+      username: ctx.from.username,
+      first_name: ctx.from.first_name,
+      last_name: ctx.from.last_name,
+      lang,
+    });
+    db.setUserLang(ctx.from.id, lang);
+    await ctx.answerCbQuery();
+    await ctx.reply(t(lang, 'lang_saved'));
+    await sendWelcome(ctx);
+  });
 
-bot.catch((err, ctx) => {
-  console.error('Bot error:', err);
-  try { ctx.reply('Something went wrong.'); } catch {}
-});
+  bot.command('app', async (ctx) => {
+    const lang = getLang(ctx);
+    await ctx.reply(t(lang, 'open_app_msg'), Markup.inlineKeyboard([[miniAppButton(lang)]]));
+  });
+
+  // ---- Wallet & Top-up ----
+  const showBalance = async (ctx) => {
+    const lang = getLang(ctx);
+    const balUsd = db.getUserBalance(ctx.from.id);
+    await ctx.reply(
+      t(lang, 'wallet_balance', {
+        uzs: fmtUzs(balUsd * UZS_RATE),
+        usd: fmtUsd(balUsd),
+      })
+    );
+  };
+  bot.command('balance', showBalance);
+  bot.action('u_balance', async (ctx) => {
+    await ctx.answerCbQuery();
+    await showBalance(ctx);
+  });
+
+  const showTopup = async (ctx) => {
+    await ctx.reply(t(getLang(ctx), 'topup_info'));
+  };
+  bot.command('topup', showTopup);
+  bot.command('hisobni', showTopup);
+  bot.command('hisobni_toldirish', showTopup);
+  bot.hears(/^\/hisobni\s*to['’]?ldirish/i, showTopup);
+  bot.action('u_topup', async (ctx) => {
+    await ctx.answerCbQuery();
+    await showTopup(ctx);
+  });
+
+  // ---- User Orders ----
+  const showUserOrders = async (ctx) => {
+    const lang = getLang(ctx);
+    const rows = db.getOrdersByUser(ctx.from.id, 15);
+    if (!rows.length) return ctx.reply(t(lang, 'no_orders'));
+    const lines = [
+      t(lang, 'orders_header'),
+      ...rows.map((r) => `#${r.id} ${r.sku_name || r.sku_id} — ${r.status} — ${fmtUzs(Number(r.price_usd) * UZS_RATE)} so'm`),
+    ];
+    await ctx.reply(lines.join('\n'));
+  };
+  bot.command('orders', showUserOrders);
+  bot.action('u_orders', async (ctx) => {
+    await ctx.answerCbQuery();
+    await showUserOrders(ctx);
+  });
+
+  // ---- Real Telegram Premium / Stars Username Verification ----
+  bot.command('check', async (ctx) => {
+    const lang = getLang(ctx);
+    const raw = (ctx.message.text || '').trim().split(/\s+/)[1];
+    if (!raw) return ctx.reply(t(lang, 'check_usage'));
+    const cleaned = raw.replace(/^@+/, '');
+    await ctx.reply(t(lang, 'check_checking', { username: cleaned }));
+    const res = await verifyTelegramRecipient('telegram-stars', cleaned);
+    if (res.status === 'valid') {
+      return ctx.reply(
+        t(lang, 'check_valid', {
+          username: res.username,
+          name: res.name || res.username,
+          extra: res.extra ? `\n${res.extra}` : '',
+        })
+      );
+    }
+    if (res.status === 'invalid') {
+      return ctx.reply(t(lang, 'check_invalid', { username: res.username || cleaned }));
+    }
+    return ctx.reply(t(lang, 'check_error', { reason: res.reason || 'unknown' }));
+  });
+
+  bot.action('u_check', async (ctx) => {
+    await ctx.answerCbQuery();
+    await ctx.reply(t(getLang(ctx), 'check_usage'));
+  });
+
+  // ---- Direct Top-Up Receipt Upload (photo or image file) -> Forwarded to Admin Bot ----
+  const handleReceiptMedia = async (ctx, media, ext = 'jpg') => {
+    const lang = getLang(ctx);
+    const amountUzs = parseAmountFromCaption(ctx.message.caption);
+    if (!amountUzs) {
+      return ctx.reply(t(lang, 'receipt_need_amount'));
+    }
+    if (!media) return;
+    if (media.file_size && media.file_size > MAX_RECEIPT_BYTES) {
+      return ctx.reply(t(lang, 'receipt_too_big'));
+    }
+
+    let photoBuffer = null;
+    let filePath = null;
+    try {
+      const link = await ctx.telegram.getFileLink(media.file_id);
+      const res = await fetch(link.href);
+      if (res.ok) {
+        const arrBuf = await res.arrayBuffer();
+        if (arrBuf.byteLength > MAX_RECEIPT_BYTES) {
+          return ctx.reply(t(lang, 'receipt_too_big'));
+        }
+        photoBuffer = Buffer.from(arrBuf);
+        const uploadsDir = path.resolve(process.cwd(), 'uploads');
+        fs.mkdirSync(uploadsDir, { recursive: true });
+        const safeExt = ['jpg', 'png', 'webp', 'gif', 'heic', 'heif', 'bmp'].includes(ext) ? ext : 'jpg';
+        const safeName = `receipt_${Number(ctx.from.id)}_${Date.now()}.${safeExt}`;
+        const resolved = path.resolve(uploadsDir, safeName);
+        if (resolved.startsWith(uploadsDir + path.sep)) {
+          fs.writeFileSync(resolved, photoBuffer);
+          filePath = resolved;
+        }
+      }
+    } catch (e) {
+      console.error('[bot] Failed downloading receipt image:', e.message);
+    }
+
+    const amountUsd = Number((amountUzs / UZS_RATE).toFixed(4));
+    db.upsertUser({
+      id: ctx.from.id,
+      username: ctx.from.username,
+      first_name: ctx.from.first_name,
+      last_name: ctx.from.last_name,
+    });
+    const receipt = db.saveTopupReceipt({
+      telegram_user_id: ctx.from.id,
+      user_name: `${ctx.from.first_name || ''} ${ctx.from.last_name || ''}`.trim() || ctx.from.username || 'User',
+      amount_uzs: amountUzs,
+      amount_usd: amountUsd,
+      file_path: filePath,
+      file_id: media.file_id,
+    });
+
+    await notifyAdminsNewReceipt({
+      receipt,
+      photoBuffer,
+      fileId: media.file_id,
+    });
+
+    await ctx.reply(
+      t(lang, 'receipt_received', {
+        id: receipt.id,
+        uzs: fmtUzs(amountUzs),
+        usd: fmtUsd(amountUsd),
+      })
+    );
+  };
+
+  bot.on('photo', async (ctx) => {
+    const photos = ctx.message.photo || [];
+    await handleReceiptMedia(ctx, photos[photos.length - 1], 'jpg');
+  });
+
+  bot.on('document', async (ctx, next) => {
+    const doc = ctx.message.document;
+    const mime = String(doc?.mime_type || '').toLowerCase();
+    if (!mime.startsWith('image/') || mime === 'image/svg+xml') return next();
+    const rawExt = mime.split('/')[1] || 'jpg';
+    await handleReceiptMedia(ctx, doc, rawExt === 'jpeg' ? 'jpg' : rawExt);
+  });
+
+  bot.action('open_app', (ctx) => ctx.answerCbQuery(t(getLang(ctx), 'set_public_url')));
+
+  // If no separate ADMIN_BOT_TOKEN is configured, attach admin handlers directly to this bot
+  // (avoids 409 Conflict from launching two polling loops on the same token).
+  if (!ADMIN_TOKEN || ADMIN_TOKEN === TOKEN) {
+    attachAdminHandlers(bot, { isDedicated: false });
+  }
+
+  bot.catch((err, ctx) => {
+    console.error('[bot] Error:', err);
+    try {
+      ctx.reply(t(getLang(ctx), 'error_generic'));
+    } catch {}
+  });
+
+  return bot;
+}
+
+const bot = buildUserBot();
 
 module.exports = bot;
 
 if (require.main === module) {
-  bot.launch().then(() => console.log('Bot started (polling)')).catch(e => { console.error(e); process.exit(1); });
+  if (!bot.enabled) process.exit(0);
+  bot.launch().then(() => console.log('User bot started (polling)')).catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
   process.once('SIGINT', () => bot.stop('SIGINT'));
   process.once('SIGTERM', () => bot.stop('SIGTERM'));
 }

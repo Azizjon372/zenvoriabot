@@ -2,34 +2,403 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); tg.enableClosingConfirmation?.(); }
 
 const API = '/api';
+const UZS_RATE = 12800;
+
+// ---------- i18n (UZ / RU / EN) ----------
+const SUPPORTED_LANGS = ['uz', 'ru', 'en'];
+const I18N = {
+  uz: {
+    brand_sub: "O'yin donati va kartalar",
+    nav_home: "Asosiy",
+    nav_catalog: "Katalog",
+    nav_orders: "Buyurtmalar",
+    nav_profile: "Profil",
+    nav_admin: "Admin",
+    hero_title: "O'yiningizni soniyalarda to'ldiring ⚡",
+    hero_sub: "PUBG, Free Fire, Mobile Legends, Steam, Telegram Stars va boshqalar.",
+    hero_cta: "Katalogni ko'rish →",
+    wallet_title: "💳 Hamyon",
+    topup_btn: "Hisobni to'ldirish",
+    categories: "Kategoriyalar",
+    cat_all: "Barchasi",
+    cat_topups: "Top-Up",
+    cat_giftcards: "Sovg'a kartalar",
+    popular: "Mashhur",
+    see_all: "Barchasi",
+    search_ph: "O'yin yoki karta qidirish...",
+    no_results: "Hech narsa topilmadi",
+    product_one: "mahsulot",
+    product_many: "mahsulot",
+    no_products: "Mahsulotlar mavjud emas",
+    price_not_set: "Narx belgilanmagan",
+    price_label: "Narx",
+    qty_label: "Miqdor",
+    amount_label: "Summa (USD",
+    unit_suffix: "/dona",
+    amount_kind: "Summa",
+    check_id: "ID tekshirish",
+    checking: "Tekshirilmoqda...",
+    order_now: "Buyurtma berish",
+    placing_order: "Yuborilmoqda...",
+    enter_username: "Telegram @username kiriting",
+    enter_player_id: "O'yinchi ID kiriting",
+    enter_field: "Kiriting:",
+    val_valid: "✅ Topildi",
+    val_invalid: "❌ Topilmadi / noto'g'ri",
+    val_error: "⚠️ Tekshirib bo'lmadi (qayta urinib ko'ring)",
+    val_unsupported: "ℹ️ Bu o'yin uchun ID tekshiruvi yo'q",
+    val_try: "Sinab ko'ring:",
+    order_placed_toast: "Buyurtma qabul qilindi! 🎉",
+    order_placed_title: "Buyurtma berildi",
+    status_label: "Holat",
+    order_id_label: "Buyurtma ID",
+    view_orders: "Buyurtmalarni ko'rish",
+    no_orders: "Hali buyurtmalar yo'q.<br>Katalogdan xarid qiling!",
+    open_from_tg: "Buyurtmalarni ko'rish uchun ilovani Telegram orqali oching.",
+    code_label: "Kod",
+    open_link: "Yetkazib berish havolasi",
+    created_label: "Yaratilgan",
+    delivered_label: "Yetkazilgan",
+    reason_label: "Sabab",
+    close: "Yopish",
+    admin_required: "Admin ruxsati talab qilinadi.",
+    admin_title: "🛠 Admin Panel",
+    admin_sub: "Foydalanuvchilar, balans, narxlar va buyurtmalarni boshqarish",
+    stat_users: "👥 Foydalanuvchilar",
+    stat_orders: "📦 Buyurtmalar",
+    stat_revenue: "💵 Tushum",
+    stat_status: "📊 Holatlar",
+    admin_topup: "💰 Balans to'ldirish",
+    by_tg_id: "Telegram ID bo'yicha",
+    amount_usd: "Summa (USD)",
+    add_balance: "Balans qo'shish",
+    enter_tid_amt: "Telegram ID va summani kiriting",
+    balance_updated: "Balans yangilandi",
+    admin_prices: "🏷 Mahsulot narxlari",
+    editable: "tahrirlanadi",
+    edited: "o'zgartirilgan",
+    unit_price_usd: "Birlik narxi (USD)",
+    price_usd: "Narx (USD)",
+    save: "Saqlash",
+    price_saved: "Narx saqlandi",
+    recent_users: "👥 Oxirgi foydalanuvchilar",
+    no_users: "Foydalanuvchilar yo'q",
+    recent_orders: "📦 Oxirgi buyurtmalar",
+    no_orders_short: "Buyurtmalar yo'q",
+    topup_title: "Hisobni to'ldirish",
+    topup_sub: "Karta orqali to'lov",
+    topup_amount_label: "Summa (so'm)",
+    topup_pay: "To'lash",
+    enter_amount: "Summa kiriting",
+    amount_line: "Summa",
+    card_line: "Karta",
+    name_line: "Ism",
+    upload_hint: "To'lov qilgach chek rasmini yuklang.",
+    upload_btn: "Rasm yuklash",
+    uploading: "Yuklanmoqda...",
+    select_image: "Rasm tanlang",
+    image_too_big: "Rasm 2MB dan kichik bo'lsin",
+    receipt_sent: "Chek adminga yuborildi ✅",
+    guest: "Mehmon",
+    language: "Til",
+    about_title: "Zenvoria haqida",
+    about_text: "Zenvoria — o'yinlarga donat, sovg'a kartalari va Telegram Stars/Premium ni tez va xavfsiz xarid qilish platformasi. YuPay orqali ishlaydi.",
+    close_app: "Ilovani yopish",
+    som: "so'm",
+    lang_toast: "Til: O'zbekcha 🇺🇿",
+  },
+  ru: {
+    brand_sub: "Донат игр и карты",
+    nav_home: "Главная",
+    nav_catalog: "Каталог",
+    nav_orders: "Заказы",
+    nav_profile: "Профиль",
+    nav_admin: "Админ",
+    hero_title: "Пополняйте игры за секунды ⚡",
+    hero_sub: "PUBG, Free Fire, Mobile Legends, Steam, Telegram Stars и другое.",
+    hero_cta: "Открыть каталог →",
+    wallet_title: "💳 Кошелёк",
+    topup_btn: "Пополнить баланс",
+    categories: "Категории",
+    cat_all: "Все",
+    cat_topups: "Пополнения",
+    cat_giftcards: "Подарочные карты",
+    popular: "Популярное",
+    see_all: "Все",
+    search_ph: "Поиск игр и карт...",
+    no_results: "Ничего не найдено",
+    product_one: "товар",
+    product_many: "товаров",
+    no_products: "Нет доступных товаров",
+    price_not_set: "Цена не указана",
+    price_label: "Цена",
+    qty_label: "Количество",
+    amount_label: "Сумма (USD",
+    unit_suffix: "/шт",
+    amount_kind: "Сумма",
+    check_id: "Проверить ID",
+    checking: "Проверка...",
+    order_now: "Заказать",
+    placing_order: "Оформление...",
+    enter_username: "Введите Telegram @username",
+    enter_player_id: "Введите ID игрока",
+    enter_field: "Введите:",
+    val_valid: "✅ Найден",
+    val_invalid: "❌ Не найден / неверно",
+    val_error: "⚠️ Не удалось проверить (попробуйте снова)",
+    val_unsupported: "ℹ️ Проверка ID недоступна для этой игры",
+    val_try: "Попробуйте:",
+    order_placed_toast: "Заказ оформлен! 🎉",
+    order_placed_title: "Заказ создан",
+    status_label: "Статус",
+    order_id_label: "ID заказа",
+    view_orders: "Мои заказы",
+    no_orders: "Заказов пока нет.<br>Выберите товар в каталоге!",
+    open_from_tg: "Откройте приложение через Telegram, чтобы видеть заказы.",
+    code_label: "Код",
+    open_link: "Ссылка выдачи",
+    created_label: "Создан",
+    delivered_label: "Выдан",
+    reason_label: "Причина",
+    close: "Закрыть",
+    admin_required: "Требуются права администратора.",
+    admin_title: "🛠 Админ-панель",
+    admin_sub: "Управление пользователями, балансом, ценами и заказами",
+    stat_users: "👥 Пользователи",
+    stat_orders: "📦 Заказы",
+    stat_revenue: "💵 Выручка",
+    stat_status: "📊 Статусы",
+    admin_topup: "💰 Пополнить баланс",
+    by_tg_id: "по Telegram ID",
+    amount_usd: "Сумма (USD)",
+    add_balance: "Начислить",
+    enter_tid_amt: "Введите Telegram ID и сумму",
+    balance_updated: "Баланс обновлён",
+    admin_prices: "🏷 Цены товаров",
+    editable: "редактируется",
+    edited: "изменено",
+    unit_price_usd: "Цена за единицу (USD)",
+    price_usd: "Цена (USD)",
+    save: "Сохранить",
+    price_saved: "Цена сохранена",
+    recent_users: "👥 Новые пользователи",
+    no_users: "Пользователей нет",
+    recent_orders: "📦 Последние заказы",
+    no_orders_short: "Заказов нет",
+    topup_title: "Пополнение баланса",
+    topup_sub: "Оплата по карте",
+    topup_amount_label: "Сумма (сум)",
+    topup_pay: "Оплатить",
+    enter_amount: "Введите сумму",
+    amount_line: "Сумма",
+    card_line: "Карта",
+    name_line: "Имя",
+    upload_hint: "После оплаты загрузите фото чека.",
+    upload_btn: "Загрузить фото",
+    uploading: "Загрузка...",
+    select_image: "Выберите изображение",
+    image_too_big: "Размер изображения должен быть меньше 2 МБ",
+    receipt_sent: "Чек отправлен админу ✅",
+    guest: "Гость",
+    language: "Язык",
+    about_title: "О Zenvoria",
+    about_text: "Zenvoria — быстрое и безопасное пополнение игр, подарочные карты и Telegram Stars/Premium. Работает на базе YuPay.",
+    close_app: "Закрыть приложение",
+    som: "сум",
+    lang_toast: "Язык: Русский 🇷🇺",
+  },
+  en: {
+    brand_sub: "Game Top-Up & Cards",
+    nav_home: "Home",
+    nav_catalog: "Catalog",
+    nav_orders: "Orders",
+    nav_profile: "Profile",
+    nav_admin: "Admin",
+    hero_title: "Top up your game in seconds ⚡",
+    hero_sub: "PUBG, Free Fire, Mobile Legends, Steam, Telegram Stars & more.",
+    hero_cta: "Browse catalog →",
+    wallet_title: "💳 Wallet",
+    topup_btn: "Top up balance",
+    categories: "Categories",
+    cat_all: "All",
+    cat_topups: "Top-Ups",
+    cat_giftcards: "Gift Cards",
+    popular: "Popular",
+    see_all: "See all",
+    search_ph: "Search games, cards...",
+    no_results: "No results",
+    product_one: "product",
+    product_many: "products",
+    no_products: "No products available",
+    price_not_set: "Price not set",
+    price_label: "Price",
+    qty_label: "Quantity",
+    amount_label: "Amount (USD",
+    unit_suffix: "/unit",
+    amount_kind: "Amount",
+    check_id: "Check ID",
+    checking: "Checking...",
+    order_now: "Order now",
+    placing_order: "Placing order...",
+    enter_username: "Enter Telegram @username",
+    enter_player_id: "Enter player ID",
+    enter_field: "Enter:",
+    val_valid: "✅ Valid",
+    val_invalid: "❌ Invalid / not found",
+    val_error: "⚠️ Could not check (retry or order anyway)",
+    val_unsupported: "ℹ️ This game has no ID check",
+    val_try: "Try:",
+    order_placed_toast: "Order placed! 🎉",
+    order_placed_title: "Order placed",
+    status_label: "Status",
+    order_id_label: "Order ID",
+    view_orders: "View orders",
+    no_orders: "No orders yet.<br>Buy something from the catalog!",
+    open_from_tg: "Open this app from Telegram to see your orders.",
+    code_label: "Code",
+    open_link: "Open delivery link",
+    created_label: "Created",
+    delivered_label: "Delivered",
+    reason_label: "Reason",
+    close: "Close",
+    admin_required: "Admin access required.",
+    admin_title: "🛠 Admin Panel",
+    admin_sub: "Manage users, balances, prices and orders",
+    stat_users: "👥 Users",
+    stat_orders: "📦 Orders",
+    stat_revenue: "💵 Revenue",
+    stat_status: "📊 Status",
+    admin_topup: "💰 Top up balance",
+    by_tg_id: "by Telegram ID",
+    amount_usd: "Amount (USD)",
+    add_balance: "Add balance",
+    enter_tid_amt: "Enter Telegram ID and amount",
+    balance_updated: "Balance updated",
+    admin_prices: "🏷 Product prices",
+    editable: "editable",
+    edited: "edited",
+    unit_price_usd: "Unit price (USD)",
+    price_usd: "Price (USD)",
+    save: "Save",
+    price_saved: "Price saved",
+    recent_users: "👥 Recent users",
+    no_users: "No users",
+    recent_orders: "📦 Recent orders",
+    no_orders_short: "No orders",
+    topup_title: "Top up balance",
+    topup_sub: "Pay by card",
+    topup_amount_label: "Amount (UZS)",
+    topup_pay: "Pay",
+    enter_amount: "Enter amount",
+    amount_line: "Amount",
+    card_line: "Card",
+    name_line: "Name",
+    upload_hint: "After paying, upload the receipt photo.",
+    upload_btn: "Upload image",
+    uploading: "Uploading...",
+    select_image: "Select an image",
+    image_too_big: "Image must be under 2MB",
+    receipt_sent: "Receipt sent to admin ✅",
+    guest: "Guest",
+    language: "Language",
+    about_title: "About Zenvoria",
+    about_text: "Zenvoria — fast and secure game top-ups, gift cards and Telegram Stars/Premium. Powered by YuPay.",
+    close_app: "Close app",
+    som: "so'm",
+    lang_toast: "Language: English 🇬🇧",
+  },
+};
+
+function normLang(code) {
+  const c = String(code || '').toLowerCase().slice(0, 2);
+  return SUPPORTED_LANGS.includes(c) ? c : 'uz';
+}
+
+function detectInitialLang() {
+  try {
+    const saved = localStorage.getItem('zenvoria_lang');
+    if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
+  } catch {}
+  const tgLang = tg?.initDataUnsafe?.user?.language_code;
+  if (tgLang) return normLang(tgLang);
+  return 'uz';
+}
+
 const state = {
   user: null,
   initData: tg?.initData || '',
   route: 'home',
+  lang: detectInitialLang(),
   catalog: null,
   brands: [],
   orders: [],
   isAdmin: false,
 };
 
+function t(key) {
+  return (I18N[state.lang] && I18N[state.lang][key]) || I18N.uz[key] || key;
+}
+
+function catLabel(slug) {
+  if (slug === 'top-ups') return t('cat_topups');
+  if (slug === 'gift-cards') return t('cat_giftcards');
+  return slug;
+}
+
+function applyStaticLang() {
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (k) el.textContent = t(k);
+  });
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lang === state.lang);
+  });
+}
+
+async function setLanguage(lang, { syncServer = true, notify = true } = {}) {
+  state.lang = normLang(lang);
+  try { localStorage.setItem('zenvoria_lang', state.lang); } catch {}
+  applyStaticLang();
+  render();
+  if (notify) toast(t('lang_toast'), 1600);
+  if (syncServer && state.initData) {
+    try {
+      await api('/user/lang', { method: 'POST', body: JSON.stringify({ lang: state.lang }) });
+    } catch {}
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const lb = e.target.closest('.lang-btn');
+  if (lb && lb.dataset.lang) {
+    setLanguage(lb.dataset.lang);
+  }
+});
+
 // ---------- API helpers ----------
 async function api(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json' };
-  if (state.initData) headers['X-Telegram-Init-Data'] = state.initData;
-  const res = await fetch(API + path, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });
+  let url = API + path;
+  if (state.initData) {
+    headers['X-Telegram-Init-Data'] = state.initData;
+  } else if (state.user?.id) {
+    const sep = url.includes('?') ? '&' : '?';
+    url += `${sep}dev_user_id=${encodeURIComponent(state.user.id)}`;
+  }
+  const res = await fetch(url, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || data.detail || `HTTP ${res.status}`);
   return data;
 }
 
 // ---------- Utils ----------
-const UZS_RATE = 12800;
-function money(v) { return Math.round(Number(v) * UZS_RATE).toLocaleString('uz-UZ') + " so'm"; }
+function money(v) { return Math.round(Number(v) * UZS_RATE).toLocaleString('uz-UZ') + ' ' + t('som'); }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg, ms = 2600) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.hidden = false;
-  clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, ms);
+  const tEl = document.getElementById('toast');
+  tEl.textContent = msg; tEl.hidden = false;
+  clearTimeout(tEl._t); tEl._t = setTimeout(() => tEl.hidden = true, ms);
 }
 function openModal(html) {
   document.getElementById('modal-body').innerHTML = html;
@@ -74,28 +443,28 @@ async function renderHome(v) {
   const popular = (state.catalog.brands || []).slice(0, 8);
   v.innerHTML = `
     <div class="hero">
-      <h1>Top up your game in seconds ⚡</h1>
-      <p>PUBG, Free Fire, Mobile Legends, Steam, Telegram Stars & more.</p>
-      <button class="cta" onclick="setRoute('catalog')">Browse catalog →</button>
+      <h1>${esc(t('hero_title'))}</h1>
+      <p>${esc(t('hero_sub'))}</p>
+      <button class="cta" onclick="setRoute('catalog')">${esc(t('hero_cta'))}</button>
     </div>
     <div class="section">
       <div class="admin-card" style="text-align:center">
         <div class="admin-card-head" style="justify-content:center">
-          <div class="admin-card-title">💳 Hamyon (Wallet)</div>
+          <div class="admin-card-title">${esc(t('wallet_title'))}</div>
         </div>
-        <div id="home-balance" style="font-size:28px;font-weight:800;color:var(--accent2);margin:6px 0 12px">$0.00</div>
-        <button class="btn btn-primary" id="btn-topup">Hisobni to'ldirish</button>
+        <div id="home-balance" style="font-size:28px;font-weight:800;color:var(--accent2);margin:6px 0 12px">0 ${esc(t('som'))}</div>
+        <button class="btn btn-primary" id="btn-topup">${esc(t('topup_btn'))}</button>
       </div>
     </div>
     <div class="section">
-      <div class="section-head"><div class="section-title">Categories</div></div>
+      <div class="section-head"><div class="section-title">${esc(t('categories'))}</div></div>
       <div class="cat-row">
-        <div class="cat-chip active" data-cat=""><span class="dot"></span>All</div>
-        ${cats.map(c => `<div class="cat-chip" data-cat="${esc(c)}"><span class="dot"></span>${esc(c === 'top-ups' ? 'Top-Ups' : c === 'gift-cards' ? 'Gift Cards' : c)}</div>`).join('')}
+        <div class="cat-chip active" data-cat=""><span class="dot"></span>${esc(t('cat_all'))}</div>
+        ${cats.map(c => `<div class="cat-chip" data-cat="${esc(c)}"><span class="dot"></span>${esc(catLabel(c))}</div>`).join('')}
       </div>
     </div>
     <div class="section">
-      <div class="section-head"><div class="section-title">Popular</div><button class="section-link" onclick="setRoute('catalog')">See all</button></div>
+      <div class="section-head"><div class="section-title">${esc(t('popular'))}</div><button class="section-link" onclick="setRoute('catalog')">${esc(t('see_all'))}</button></div>
       <div class="brand-grid" id="popular-grid"></div>
     </div>
   `;
@@ -110,7 +479,6 @@ async function renderHome(v) {
     grid.innerHTML = filtered.slice(0, 8).map(brandCard).join('');
     grid.querySelectorAll('.brand-card').forEach(el => el.addEventListener('click', () => openBrand(el.dataset.slug)));
   }));
-  // wallet balance on home
   (async () => {
     try {
       const b = await api('/balance');
@@ -123,11 +491,12 @@ async function renderHome(v) {
 }
 
 function brandCard(b) {
+  const countWord = b.product_count > 1 ? t('product_many') : t('product_one');
   return `<div class="brand-card" data-slug="${esc(b.slug)}">
     <div class="brand-logo">${b.logo_url ? `<img src="${esc(b.logo_url)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '🎮'}</div>
     <div>
       <div class="brand-name">${esc(b.name)}</div>
-      <div class="brand-meta">${esc(b.category_name)} · ${b.product_count} product${b.product_count>1?'s':''}</div>
+      <div class="brand-meta">${esc(catLabel(b.category_slug))} · ${b.product_count} ${esc(countWord)}</div>
     </div>
   </div>`;
 }
@@ -142,14 +511,14 @@ async function renderCatalog(v) {
   v.innerHTML = `
     <div class="searchbar">
       <span>🔍</span>
-      <input id="search" placeholder="Search games, cards..." />
+      <input id="search" placeholder="${esc(t('search_ph'))}" />
     </div>
     <div class="cat-row" id="cat-row">
-      <div class="cat-chip active" data-cat="">All</div>
-      ${cats.map(c => `<div class="cat-chip" data-cat="${esc(c)}">${esc(c === 'top-ups' ? 'Top-Ups' : c === 'gift-cards' ? 'Gift Cards' : c)}</div>`).join('')}
+      <div class="cat-chip active" data-cat="">${esc(t('cat_all'))}</div>
+      ${cats.map(c => `<div class="cat-chip" data-cat="${esc(c)}">${esc(catLabel(c))}</div>`).join('')}
     </div>
     <div class="brand-grid" id="catalog-grid" style="margin-top:14px"></div>
-    <div id="catalog-empty" class="empty" hidden><div class="emoji">🔍</div><p>No results</p></div>
+    <div id="catalog-empty" class="empty" hidden><div class="emoji">🔍</div><p>${esc(t('no_results'))}</p></div>
   `;
   const grid = document.getElementById('catalog-grid');
   function draw(list) {
@@ -188,15 +557,15 @@ async function openBrand(slug) {
       const skus = p.skus.map(s => {
         const hasPrice = !!s.has_override;
         const price = hasPrice
-          ? (s.kind === 'fixed' ? money(s.price_usd) : (s.kind === 'unit' ? `${money(s.unit_price_usd)}/unit` : 'Amount'))
-          : 'Narx belgilanmagan';
+          ? (s.kind === 'fixed' ? money(s.price_usd) : (s.kind === 'unit' ? `${money(s.unit_price_usd)}${t('unit_suffix')}` : t('amount_kind')))
+          : t('price_not_set');
         const retail = s.retail_price_usd ? `<span class="sku-retail">${money(s.retail_price_usd)}</span>` : '';
         return `<div class="sku" data-sku='${esc(JSON.stringify({sku:s,product:p,brand}))}'>
           <div>
             <div class="sku-name">${esc(s.name)}</div>
             ${s.kind !== 'fixed' ? `<div class="sku-meta" style="font-size:11px;color:var(--muted)">${s.kind === 'unit' ? `min ${s.min_qty} max ${s.max_qty}` : `min $${s.min_amount_usd} max $${s.max_amount_usd}`}</div>` : ''}
           </div>
-          <div><span class="sku-price">${price}</span>${retail}</div>
+          <div><span class="sku-price">${esc(price)}</span>${retail}</div>
         </div>`;
       }).join('');
       return `<div class="product">
@@ -211,9 +580,9 @@ async function openBrand(slug) {
       ${hero}
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
         <div class="product-img" style="width:48px;height:48px">${brand.logo_url ? `<img src="${esc(brand.logo_url)}" alt="">` : '🎮'}</div>
-        <div><div class="product-title" style="font-size:18px">${esc(brand.name)}</div><div class="product-sub">${esc(brand.category_name)}${brand.region ? ' · ' + esc(brand.region) : ''}</div></div>
+        <div><div class="product-title" style="font-size:18px">${esc(brand.name)}</div><div class="product-sub">${esc(catLabel(brand.category_slug))}${brand.region ? ' · ' + esc(brand.region) : ''}</div></div>
       </div>
-      ${productsHtml || '<div class="empty"><p>No products available</p></div>'}
+      ${productsHtml || `<div class="empty"><p>${esc(t('no_products'))}</p></div>`}
     `);
     document.querySelectorAll('#modal-body .sku').forEach(el => {
       el.addEventListener('click', () => {
@@ -227,11 +596,16 @@ async function openBrand(slug) {
 }
 
 // ---------- Order flow ----------
+function localizedObj(obj) {
+  if (!obj) return '';
+  return obj[state.lang] || obj.uz || obj.ru || obj.en || '';
+}
+
 function openOrder(brand, product, sku) {
   const fields = product.required_fields || [];
   const fieldsHtml = fields.map(f => {
-    const ph = f.placeholder?.en || f.placeholder?.uz || '';
-    const label = f.label?.en || f.label?.uz || f.key;
+    const ph = localizedObj(f.placeholder);
+    const label = localizedObj(f.label) || f.key;
     return `<div class="field">
       <label>${esc(label)}${f.required ? ' *' : ''}</label>
       <input name="${esc(f.key)}" placeholder="${esc(ph)}" ${f.pattern ? `pattern="${esc(f.pattern)}"` : ''} ${f.required ? 'required' : ''} />
@@ -240,9 +614,9 @@ function openOrder(brand, product, sku) {
 
   let amountField = '';
   if (sku.kind === 'unit') {
-    amountField = `<div class="field"><label>Quantity (${sku.min_qty}–${sku.max_qty})</label><input name="quantity" type="number" min="${sku.min_qty}" max="${sku.max_qty}" value="${sku.min_qty || 1}" required /></div>`;
+    amountField = `<div class="field"><label>${esc(t('qty_label'))} (${sku.min_qty}–${sku.max_qty})</label><input name="quantity" type="number" min="${sku.min_qty}" max="${sku.max_qty}" value="${sku.min_qty || 1}" required /></div>`;
   } else if (sku.kind === 'amount') {
-    amountField = `<div class="field"><label>Amount (USD, ${sku.min_amount_usd}–${sku.max_amount_usd})</label><input name="amount_usd" type="number" step="0.01" min="${sku.min_amount_usd}" max="${sku.max_amount_usd}" value="${sku.min_amount_usd}" required /></div>`;
+    amountField = `<div class="field"><label>${esc(t('amount_label'))}, ${sku.min_amount_usd}–${sku.max_amount_usd})</label><input name="amount_usd" type="number" step="0.01" min="${sku.min_amount_usd}" max="${sku.max_amount_usd}" value="${sku.min_amount_usd}" required /></div>`;
   }
 
   const hasPrice = !!sku.has_override;
@@ -253,45 +627,52 @@ function openOrder(brand, product, sku) {
   openModal(`
     <div class="product-title" style="font-size:18px;margin-bottom:4px">${esc(sku.name)}</div>
     <div class="product-sub" style="margin-bottom:14px">${esc(brand.name)} · ${esc(product.name)}</div>
-    <div class="field"><label>Price</label><input value="${hasPrice ? money(expectedPrice) : 'Narx belgilanmagan'}" disabled /></div>
+    <div class="field"><label>${esc(t('price_label'))}</label><input value="${esc(hasPrice ? money(expectedPrice) : t('price_not_set'))}" disabled /></div>
     ${fieldsHtml}
     ${amountField}
     <div id="validate-box"></div>
     <div style="display:flex;gap:10px;margin-top:6px">
-      ${fields.length ? '<button class="btn btn-secondary" id="btn-validate">Check ID</button>' : ''}
-      <button class="btn btn-primary" id="btn-order" ${hasPrice ? '' : 'disabled'}>${hasPrice ? 'Order now' : 'Narx belgilanmagan'}</button>
+      ${fields.length ? `<button class="btn btn-secondary" id="btn-validate">${esc(t('check_id'))}</button>` : ''}
+      <button class="btn btn-primary" id="btn-order" ${hasPrice ? '' : 'disabled'}>${esc(hasPrice ? t('order_now') : t('price_not_set'))}</button>
     </div>
   `);
 
   const modalBody = document.getElementById('modal-body');
-  // validate
   const btnValidate = modalBody.querySelector('#btn-validate');
   if (btnValidate) {
     btnValidate.addEventListener('click', async () => {
       const fd = collectFields(modalBody, fields);
-      if (!fd.player_id && fields.find(f=>f.key==='player_id')) { toast('Enter player ID'); return; }
-      btnValidate.disabled = true; btnValidate.textContent = 'Checking...';
+      const hasUsername = fields.find(f => f.key === 'username');
+      const hasPlayerId = fields.find(f => f.key === 'player_id');
+      if (hasUsername && !fd.username) { toast(t('enter_username')); return; }
+      if (hasPlayerId && !fd.player_id) { toast(t('enter_player_id')); return; }
+      btnValidate.disabled = true; btnValidate.textContent = t('checking');
       try {
         const r = await api('/validate', { method: 'POST', body: JSON.stringify({ brand: brand.slug, ...fd }) });
         const box = document.getElementById('validate-box');
         const name = r.name ? ` — ${esc(r.name)}` : '';
+        const extra = r.extra ? ` (${esc(r.extra)})` : '';
         const cls = r.status;
         let msg = '';
-        if (r.status === 'valid') msg = `✅ Valid${name}`;
-        else if (r.status === 'invalid') msg = `❌ Invalid${r.reason ? ' (' + r.reason + ')' : ''}`;
-        else if (r.status === 'error') msg = '⚠️ Could not check (retry or order anyway)';
-        else if (r.status === 'unsupported') msg = 'ℹ️ This game has no ID check';
-        box.innerHTML = `<div class="validate-result ${cls}">${msg}</div>`;
-        if (r.suggested_brands?.length) box.innerHTML += `<div class="validate-result error">Try: ${r.suggested_brands.join(', ')}</div>`;
+        if (r.status === 'valid') msg = `${t('val_valid')}${name}${extra}`;
+        else if (r.status === 'invalid') msg = `${t('val_invalid')}${r.reason ? ' (' + esc(r.reason) + ')' : ''}`;
+        else if (r.status === 'error') msg = t('val_error');
+        else if (r.status === 'unsupported') msg = t('val_unsupported');
+        box.innerHTML = `<div class="validate-result ${esc(cls)}">${msg}</div>`;
+        if (r.suggested_brands?.length) box.innerHTML += `<div class="validate-result error">${esc(t('val_try'))} ${r.suggested_brands.map(esc).join(', ')}</div>`;
       } catch (e) { toast(e.message); }
-      finally { btnValidate.disabled = false; btnValidate.textContent = 'Check ID'; }
+      finally { btnValidate.disabled = false; btnValidate.textContent = t('check_id'); }
     });
   }
 
   modalBody.querySelector('#btn-order').addEventListener('click', async () => {
     const fd = collectFields(modalBody, fields);
-    // validate required
-    for (const f of fields) if (f.required && !fd[f.key]) { toast(`Enter ${f.label?.en || f.key}`); return; }
+    for (const f of fields) {
+      if (f.required && !fd[f.key]) {
+        toast(`${t('enter_field')} ${localizedObj(f.label) || f.key}`);
+        return;
+      }
+    }
     const body = {
       sku_id: sku.sku_id,
       brand_slug: brand.slug,
@@ -304,32 +685,30 @@ function openOrder(brand, product, sku) {
     const aInput = modalBody.querySelector('input[name="amount_usd"]');
     if (qInput) body.quantity = Number(qInput.value);
     if (aInput) body.amount_usd = Number(aInput.value);
-    // recompute expected price for unit/amount
     if (sku.kind === 'unit' && qInput) body.expected_price = Number((Number(sku.unit_price_usd) * Number(qInput.value)).toFixed(2));
     if (sku.kind === 'amount' && aInput) body.expected_price = Number((Number(sku.unit_price_usd) * Number(aInput.value)).toFixed(2));
 
     const btn = modalBody.querySelector('#btn-order');
-    btn.disabled = true; btn.textContent = 'Placing order...';
+    btn.disabled = true; btn.textContent = t('placing_order');
     try {
       const r = await api('/order', { method: 'POST', body: JSON.stringify(body) });
       closeModal();
-      toast('Order placed! 🎉');
+      toast(t('order_placed_toast'));
       state.orders = [];
       if (state.route === 'orders') renderOrders(document.getElementById('view'));
-      // show result modal
       openModal(`
         <div style="text-align:center;padding:10px 0">
           <div style="font-size:48px;margin-bottom:8px">🎉</div>
-          <div class="product-title" style="font-size:18px">Order placed</div>
-          <div class="product-sub" style="margin:8px 0 14px">Status: ${esc(r.status)} · $${esc(r.price_usd)}</div>
-          <div class="order-meta">Order ID: ${esc(r.merchant_order_id)}</div>
-          <button class="btn btn-primary" style="margin-top:14px" onclick="closeModal();setRoute('orders')">View orders</button>
+          <div class="product-title" style="font-size:18px">${esc(t('order_placed_title'))}</div>
+          <div class="product-sub" style="margin:8px 0 14px">${esc(t('status_label'))}: ${esc(r.status)} · ${esc(money(r.price_usd))}</div>
+          <div class="order-meta">${esc(t('order_id_label'))}: ${esc(r.merchant_order_id)}</div>
+          <button class="btn btn-primary" style="margin-top:14px" onclick="closeModal();setRoute('orders')">${esc(t('view_orders'))}</button>
         </div>
       `);
     } catch (e) {
       toast(e.message);
     } finally {
-      btn.disabled = false; btn.textContent = 'Order now';
+      btn.disabled = false; btn.textContent = t('order_now');
     }
   });
 }
@@ -345,16 +724,12 @@ function collectFields(root, fields) {
 
 // ---------- Orders ----------
 async function renderOrders(v) {
-  const user = state.user;
-  if (!user) {
-    // try fetch anyway (dev)
-  }
   v.innerHTML = '<div class="spinner"></div>';
   try {
     const rows = await api('/orders');
     state.orders = rows;
     if (!rows.length) {
-      v.innerHTML = `<div class="empty"><div class="emoji">📦</div><p>No orders yet.<br>Buy something from the catalog!</p></div>`;
+      v.innerHTML = `<div class="empty"><div class="emoji">📦</div><p>${t('no_orders')}</p></div>`;
       return;
     }
     v.innerHTML = rows.map(orderCard).join('');
@@ -368,7 +743,7 @@ async function renderOrders(v) {
       });
     });
   } catch (e) {
-    v.innerHTML = `<div class="empty"><div class="emoji">⚠️</div><p>${esc(e.message)}</p><p style="font-size:11px;margin-top:8px">Open this app from Telegram to see your orders.</p></div>`;
+    v.innerHTML = `<div class="empty"><div class="emoji">⚠️</div><p>${esc(e.message)}</p><p style="font-size:11px;margin-top:8px">${esc(t('open_from_tg'))}</p></div>`;
   }
 }
 
@@ -377,8 +752,8 @@ function orderCard(r) {
   const cls = status === 'delivered' ? 'status-delivered' : (status.includes('fail') ? 'status-failed' : 'status-paid');
   const delivery = r.delivery || (r.delivery_json ? JSON.parse(r.delivery_json) : null);
   let codeHtml = '';
-  if (delivery && delivery.code) codeHtml = `<div class="order-code">Code: ${esc(delivery.code)}</div>`;
-  else if (delivery && delivery.url) codeHtml = `<div class="order-code"><a href="${esc(delivery.url)}" target="_blank" style="color:var(--accent2)">Open delivery link</a></div>`;
+  if (delivery && delivery.code) codeHtml = `<div class="order-code">${esc(t('code_label'))}: ${esc(delivery.code)}</div>`;
+  else if (delivery && delivery.url) codeHtml = `<div class="order-code"><a href="${esc(delivery.url)}" target="_blank" style="color:var(--accent2)">${esc(t('open_link'))}</a></div>`;
   return `<div class="order-card" data-id="${esc(r.merchant_order_id)}">
     <div class="order-head">
       <div class="order-title">${esc(r.sku_name || r.sku_id)}</div>
@@ -393,24 +768,24 @@ function orderCard(r) {
 function showOrderDetail(r) {
   const delivery = r.delivery;
   let codeHtml = '';
-  if (delivery?.code) codeHtml = `<div class="order-code">Code: ${esc(delivery.code)}</div>`;
-  else if (delivery?.url) codeHtml = `<div class="order-code"><a href="${esc(delivery.url)}" target="_blank" style="color:var(--accent2)">Open delivery link</a></div>`;
+  if (delivery?.code) codeHtml = `<div class="order-code">${esc(t('code_label'))}: ${esc(delivery.code)}</div>`;
+  else if (delivery?.url) codeHtml = `<div class="order-code"><a href="${esc(delivery.url)}" target="_blank" style="color:var(--accent2)">${esc(t('open_link'))}</a></div>`;
   openModal(`
     <div class="product-title" style="font-size:18px;margin-bottom:8px">${esc(r.sku_id)}</div>
-    <div class="order-meta">Status: <b>${esc(r.status)}</b></div>
-    <div class="order-meta">Price: ${money(r.price_usd)}</div>
-    <div class="order-meta">Created: ${new Date(r.created_at).toLocaleString()}</div>
-    ${r.delivered_at ? `<div class="order-meta">Delivered: ${new Date(r.delivered_at).toLocaleString()}</div>` : ''}
-    ${r.failure_reason ? `<div class="order-meta" style="color:var(--bad)">Reason: ${esc(r.failure_reason)}</div>` : ''}
+    <div class="order-meta">${esc(t('status_label'))}: <b>${esc(r.status)}</b></div>
+    <div class="order-meta">${esc(t('price_label'))}: ${money(r.price_usd)}</div>
+    <div class="order-meta">${esc(t('created_label'))}: ${new Date(r.created_at).toLocaleString()}</div>
+    ${r.delivered_at ? `<div class="order-meta">${esc(t('delivered_label'))}: ${new Date(r.delivered_at).toLocaleString()}</div>` : ''}
+    ${r.failure_reason ? `<div class="order-meta" style="color:var(--bad)">${esc(t('reason_label'))}: ${esc(r.failure_reason)}</div>` : ''}
     ${codeHtml}
-    <button class="btn btn-secondary" style="margin-top:14px" onclick="closeModal()">Close</button>
+    <button class="btn btn-secondary" style="margin-top:14px" onclick="closeModal()">${esc(t('close'))}</button>
   `);
 }
 
 // ---------- Admin ----------
 async function renderAdmin(v) {
   if (!state.isAdmin) {
-    v.innerHTML = `<div class="empty"><div class="emoji">🔒</div><p>Admin access required.</p></div>`;
+    v.innerHTML = `<div class="empty"><div class="emoji">🔒</div><p>${esc(t('admin_required'))}</p></div>`;
     return;
   }
   v.innerHTML = '<div class="spinner"></div>';
@@ -424,66 +799,64 @@ async function renderAdmin(v) {
     const byStatus = (stats.by_status || []).map(s => `${esc(s.status || 'unknown')}: ${s.c}`).join(' · ');
     v.innerHTML = `
       <div class="admin-hero">
-        <h2>🛠 Admin Panel</h2>
-        <p>Manage users, balances, prices and orders</p>
+        <h2>${esc(t('admin_title'))}</h2>
+        <p>${esc(t('admin_sub'))}</p>
       </div>
       <div class="stat-grid">
-        <div class="stat-card"><div class="stat-label">👥 Users</div><div class="stat-value">${stats.users}</div></div>
-        <div class="stat-card"><div class="stat-label">📦 Orders</div><div class="stat-value">${stats.orders}</div></div>
-        <div class="stat-card"><div class="stat-label">💵 Revenue</div><div class="stat-value">${money(stats.revenue_usd)}</div></div>
-        <div class="stat-card"><div class="stat-label">📊 Status</div><div class="stat-sub">${byStatus || '—'}</div></div>
+        <div class="stat-card"><div class="stat-label">${esc(t('stat_users'))}</div><div class="stat-value">${stats.users}</div></div>
+        <div class="stat-card"><div class="stat-label">${esc(t('stat_orders'))}</div><div class="stat-value">${stats.orders}</div></div>
+        <div class="stat-card"><div class="stat-label">${esc(t('stat_revenue'))}</div><div class="stat-value">${money(stats.revenue_usd)}</div></div>
+        <div class="stat-card"><div class="stat-label">${esc(t('stat_status'))}</div><div class="stat-sub">${byStatus || '—'}</div></div>
       </div>
       <div class="admin-card">
-        <div class="admin-card-head"><div class="admin-card-title">💰 Top up balance</div><span class="admin-badge">by Telegram ID</span></div>
+        <div class="admin-card-head"><div class="admin-card-title">${esc(t('admin_topup'))}</div><span class="admin-badge">${esc(t('by_tg_id'))}</span></div>
         <div class="field"><label>Telegram ID</label><input class="admin-input" id="bal-tid" type="number" placeholder="5494002744" /></div>
-        <div class="field"><label>Amount (USD)</label><input class="admin-input" id="bal-amt" type="number" step="0.01" placeholder="10" /></div>
-        <button class="admin-btn admin-btn-primary" id="bal-btn" style="width:100%">Add balance</button>
+        <div class="field"><label>${esc(t('amount_usd'))}</label><input class="admin-input" id="bal-amt" type="number" step="0.01" placeholder="10" /></div>
+        <button class="admin-btn admin-btn-primary" id="bal-btn" style="width:100%">${esc(t('add_balance'))}</button>
       </div>
       <div class="admin-card">
-        <div class="admin-card-head"><div class="admin-card-title">🏷 Product prices</div><span class="admin-badge">editable</span></div>
+        <div class="admin-card-head"><div class="admin-card-title">${esc(t('admin_prices'))}</div><span class="admin-badge">${esc(t('editable'))}</span></div>
         <div id="prod-list" class="admin-list"></div>
       </div>
       <div class="admin-card">
-        <div class="admin-card-head"><div class="admin-card-title">👥 Recent users</div></div>
+        <div class="admin-card-head"><div class="admin-card-title">${esc(t('recent_users'))}</div></div>
         <div class="admin-list">
-          ${(users || []).slice(0, 15).map(u => `<div class="admin-item"><span>#${esc(u.telegram_id)} ${esc(u.first_name || '')}</span><span class="meta">@${esc(u.username || '-')}</span></div>`).join('') || '<div class="empty">No users</div>'}
+          ${(users || []).slice(0, 15).map(u => `<div class="admin-item"><span>#${esc(u.telegram_id)} ${esc(u.first_name || '')}</span><span class="meta">@${esc(u.username || '-')}</span></div>`).join('') || `<div class="empty">${esc(t('no_users'))}</div>`}
         </div>
       </div>
       <div class="admin-card">
-        <div class="admin-card-head"><div class="admin-card-title">📦 Recent orders</div></div>
-        ${(orders || []).slice(0, 20).map(orderCard).join('') || '<div class="empty"><p>No orders</p></div>'}
+        <div class="admin-card-head"><div class="admin-card-title">${esc(t('recent_orders'))}</div></div>
+        ${(orders || []).slice(0, 20).map(orderCard).join('') || `<div class="empty"><p>${esc(t('no_orders_short'))}</p></div>`}
       </div>
     `;
-    // balance topup handler
     const balBtn = v.querySelector('#bal-btn');
     if (balBtn) {
       balBtn.addEventListener('click', async () => {
         const tid = Number(v.querySelector('#bal-tid').value);
         const amt = Number(v.querySelector('#bal-amt').value);
-        if (!tid || !isFinite(amt)) { toast('Enter telegram id and amount'); return; }
+        if (!tid || !isFinite(amt)) { toast(t('enter_tid_amt')); return; }
         balBtn.disabled = true;
         try {
           const r = await api('/admin/balance/add', { method: 'POST', body: JSON.stringify({ telegram_id: tid, amount: amt }) });
-          toast(`Balance updated: $${Number(r.balance_usd).toFixed(2)}`);
+          toast(`${t('balance_updated')}: $${Number(r.balance_usd).toFixed(2)}`);
         } catch (e) { toast(e.message); }
         finally { balBtn.disabled = false; }
       });
     }
-    // products price editor
     const prodList = v.querySelector('#prod-list');
     if (prodList) {
       prodList.innerHTML = (products || []).map(p => {
         const val = p.sku_kind === 'unit' || p.sku_kind === 'amount' ? (p.unit_price_usd || '') : (p.price_usd || '');
-        const label = p.sku_kind === 'unit' || p.sku_kind === 'amount' ? 'Unit price (USD)' : 'Price (USD)';
+        const label = p.sku_kind === 'unit' || p.sku_kind === 'amount' ? t('unit_price_usd') : t('price_usd');
         return `<div class="admin-item" style="flex-direction:column;align-items:stretch;gap:8px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
             <span style="font-weight:600">${esc(p.brand_name)} · ${esc(p.product_name)}</span>
-            ${p.has_override ? '<span class="admin-badge">edited</span>' : ''}
+            ${p.has_override ? `<span class="admin-badge">${esc(t('edited'))}</span>` : ''}
           </div>
           <div style="font-size:11px;color:var(--muted)">${esc(p.sku_name)} · ${esc(p.sku_kind)}</div>
           <div class="admin-row">
-            <input class="admin-input" type="number" step="0.000001" data-sku="${esc(p.sku_id)}" data-kind="${esc(p.sku_kind)}" value="${esc(val)}" placeholder="${label}" />
-            <button class="admin-btn admin-btn-primary" data-save="${esc(p.sku_id)}">Save</button>
+            <input class="admin-input" type="number" step="0.000001" data-sku="${esc(p.sku_id)}" data-kind="${esc(p.sku_kind)}" value="${esc(val)}" placeholder="${esc(label)}" />
+            <button class="admin-btn admin-btn-primary" data-save="${esc(p.sku_id)}">${esc(t('save'))}</button>
           </div>
         </div>`;
       }).join('');
@@ -492,14 +865,14 @@ async function renderAdmin(v) {
           const skuId = btn.dataset.save;
           const input = prodList.querySelector(`input[data-sku="${skuId}"]`);
           const kind = input.dataset.kind;
-          const v = input.value;
+          const val = input.value;
           const body = { sku_id: skuId };
-          if (kind === 'unit' || kind === 'amount') body.unit_price_usd = Number(v);
-          else body.price_usd = Number(v);
+          if (kind === 'unit' || kind === 'amount') body.unit_price_usd = Number(val);
+          else body.price_usd = Number(val);
           btn.disabled = true;
           try {
             await api('/admin/product/price', { method: 'POST', body: JSON.stringify(body) });
-            toast('Price saved');
+            toast(t('price_saved'));
           } catch (e) { toast(e.message); }
           finally { btn.disabled = false; }
         });
@@ -520,56 +893,120 @@ async function renderAdmin(v) {
 }
 
 // ---------- Top up ----------
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function readAndCompressImage(file) {
+  const dataUrl = await readFileAsDataUrl(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image decode failed'));
+      el.src = dataUrl;
+    });
+    const maxDim = 1600;
+    let { width, height } = img;
+    if (width > maxDim || height > maxDim) {
+      const ratio = Math.min(maxDim / width, maxDim / height);
+      width = Math.max(1, Math.round(width * ratio));
+      height = Math.max(1, Math.round(height * ratio));
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } catch {
+    // Fallback to raw data URL (e.g. if browser canvas cannot decode format)
+    return dataUrl;
+  }
+}
+
 function openTopup() {
   openModal(`
-    <div class="product-title" style="font-size:18px;margin-bottom:4px">Hisobni to'ldirish</div>
-    <div class="product-sub" style="margin-bottom:14px">Karta orqali to'lov</div>
-    <div class="field"><label>Summa (so'm)</label><input id="topup-amount" type="number" step="1000" min="1000" placeholder="10000" /></div>
-    <button class="btn btn-primary" id="topup-pay">To'lash</button>
+    <div class="product-title" style="font-size:18px;margin-bottom:4px">${esc(t('topup_title'))}</div>
+    <div class="product-sub" style="margin-bottom:14px">${esc(t('topup_sub'))}</div>
+    <div class="field"><label>${esc(t('topup_amount_label'))}</label><input id="topup-amount" type="number" step="1000" min="1000" placeholder="10000" /></div>
+    <button class="btn btn-primary" id="topup-pay">${esc(t('topup_pay'))}</button>
     <div id="topup-result" style="margin-top:12px"></div>
   `);
   const btn = document.getElementById('topup-pay');
   if (btn) {
     btn.addEventListener('click', () => {
       const amt = Number(document.getElementById('topup-amount').value);
-      if (!isFinite(amt) || amt <= 0) { toast('Summa kiriting'); return; }
+      if (!isFinite(amt) || amt <= 0) { toast(t('enter_amount')); return; }
       const res = document.getElementById('topup-result');
       if (res) res.innerHTML = `
         <div class="order-code">
-          Summa: ${Number(amt).toLocaleString('uz-UZ')} so'm<br/>
-          Karta: 9860170130162846<br/>
-          Ism: Azizjon Ravshanov
+          ${esc(t('amount_line'))}: ${Number(amt).toLocaleString('uz-UZ')} ${esc(t('som'))}<br/>
+          ${esc(t('card_line'))}: 9860170130162846<br/>
+          ${esc(t('name_line'))}: Azizjon Ravshanov
         </div>
-        <p style="font-size:12px;color:var(--muted);margin-top:8px">To'lov qilgach chek rasmini yuklang.</p>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px">${esc(t('upload_hint'))}</p>
         <div style="margin-top:10px">
-          <input type="file" id="topup-file" accept="image/*" />
+          <input type="file" id="topup-file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic" />
           <div id="topup-preview"></div>
-          <button class="btn btn-secondary" id="topup-upload" style="margin-top:8px">Rasm yuklash</button>
+          <div id="topup-status" style="font-size:12px;margin-top:8px;color:var(--muted)"></div>
+          <button class="btn btn-secondary" id="topup-upload" style="margin-top:8px" disabled>${esc(t('upload_btn'))}</button>
         </div>
       `;
       const fileInput = document.getElementById('topup-file');
       const preview = document.getElementById('topup-preview');
-      if (fileInput && preview) {
-        fileInput.addEventListener('change', () => {
+      const statusEl = document.getElementById('topup-status');
+      const uploadBtn = document.getElementById('topup-upload');
+      if (fileInput && preview && uploadBtn) {
+        fileInput.addEventListener('change', async () => {
           const f = fileInput.files && fileInput.files[0];
-          if (!f) return;
-          if (f.size > 2 * 1024 * 1024) { toast('Rasm 2MB dan kichik bo\'lsin'); fileInput.value = ''; return; }
-          const reader = new FileReader();
-          reader.onload = () => { preview.innerHTML = `<img src="${reader.result}" style="max-width:100%;border-radius:12px;margin-top:8px" />`; preview.dataset.base64 = reader.result; };
-          reader.readAsDataURL(f);
+          preview.dataset.base64 = '';
+          uploadBtn.disabled = true;
+          if (statusEl) { statusEl.textContent = ''; statusEl.style.color = 'var(--muted)'; }
+          if (!f) { preview.innerHTML = ''; return; }
+          if (f.size > 10 * 1024 * 1024) {
+            toast(t('image_too_big'));
+            if (statusEl) { statusEl.textContent = t('image_too_big'); statusEl.style.color = 'var(--bad)'; }
+            fileInput.value = '';
+            return;
+          }
+          try {
+            const compressed = await readAndCompressImage(f);
+            preview.innerHTML = `<img src="${compressed}" style="max-width:100%;border-radius:12px;margin-top:8px" />`;
+            preview.dataset.base64 = compressed;
+            uploadBtn.disabled = false;
+          } catch (e) {
+            const msg = e?.message || 'Image read error';
+            toast(msg);
+            if (statusEl) { statusEl.textContent = msg; statusEl.style.color = 'var(--bad)'; }
+          }
         });
       }
-      const uploadBtn = document.getElementById('topup-upload');
       if (uploadBtn) {
         uploadBtn.addEventListener('click', async () => {
           const base64 = preview ? preview.dataset.base64 : '';
-          if (!base64) { toast('Rasm tanlang'); return; }
-          uploadBtn.disabled = true; uploadBtn.textContent = 'Yuklanmoqda...';
+          if (!base64) { toast(t('select_image')); return; }
+          uploadBtn.disabled = true;
+          uploadBtn.textContent = t('uploading');
+          if (statusEl) { statusEl.textContent = t('uploading'); statusEl.style.color = 'var(--muted)'; }
           try {
             await api('/topup/receipt', { method: 'POST', body: JSON.stringify({ amount: amt, image_base64: base64 }) });
-            toast('Rasm yuborildi ✅');
-          } catch (e) { toast(e.message); }
-          finally { uploadBtn.disabled = false; uploadBtn.textContent = 'Rasm yuklash'; }
+            toast(t('receipt_sent'));
+            if (statusEl) { statusEl.textContent = t('receipt_sent'); statusEl.style.color = 'var(--good)'; }
+            preview.dataset.base64 = '';
+            fileInput.value = '';
+          } catch (e) {
+            toast(e.message);
+            if (statusEl) { statusEl.textContent = e.message; statusEl.style.color = 'var(--bad)'; }
+            uploadBtn.disabled = false;
+          } finally {
+            uploadBtn.textContent = t('upload_btn');
+          }
         });
       }
     });
@@ -583,24 +1020,30 @@ async function renderProfile(v) {
   v.innerHTML = `
     <div class="profile-card">
       <div class="profile-avatar">${avatar}</div>
-      <div class="profile-name">${esc(u?.first_name || 'Guest')}${u?.last_name ? ' ' + esc(u.last_name) : ''}</div>
+      <div class="profile-name">${esc(u?.first_name || t('guest'))}${u?.last_name ? ' ' + esc(u.last_name) : ''}</div>
       <div class="profile-username">${u?.username ? '@' + esc(u.username) : ''}</div>
       <div class="profile-meta">
         <div class="profile-row"><span class="label">Telegram ID</span><span class="value">${esc(u?.id ?? '-')}</span></div>
-        <div class="profile-row"><span class="label">Hamyon</span><span class="value" id="user-balance">0 so'm</span></div>
+        <div class="profile-row"><span class="label">${esc(t('wallet_title'))}</span><span class="value" id="user-balance">0 ${esc(t('som'))}</span></div>
       </div>
-      <button class="btn btn-primary" style="margin-top:14px" onclick="openTopup()">Hisobni to'ldirish</button>
+      <button class="btn btn-primary" style="margin-top:14px" onclick="openTopup()">${esc(t('topup_btn'))}</button>
     </div>
     <div class="section">
-      <div class="section-title" style="margin-bottom:10px">About Zenvoria</div>
-      <div class="product" style="font-size:13px;color:var(--muted);line-height:1.6">
-        Zenvoria — fast and secure game top-ups, gift cards and Telegram Stars/Premium.
-        Powered by YuPay. All prices in USD.
+      <div class="section-title" style="margin-bottom:8px">🌐 ${esc(t('language'))}</div>
+      <div class="profile-lang-row">
+        <button type="button" class="lang-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">🇺🇿 O'zbek</button>
+        <button type="button" class="lang-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">🇷🇺 Русский</button>
+        <button type="button" class="lang-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">🇬🇧 English</button>
       </div>
     </div>
-    <button class="btn btn-secondary" onclick="window.Telegram?.WebApp?.close()">Close app</button>
+    <div class="section">
+      <div class="section-title" style="margin-bottom:10px">${esc(t('about_title'))}</div>
+      <div class="product" style="font-size:13px;color:var(--muted);line-height:1.6">
+        ${esc(t('about_text'))}
+      </div>
+    </div>
+    <button class="btn btn-secondary" onclick="window.Telegram?.WebApp?.close()">${esc(t('close_app'))}</button>
   `;
-  // wallet balance
   try {
     const b = await api('/balance');
     const el = document.getElementById('user-balance');
@@ -618,14 +1061,22 @@ function initUser() {
     if (state.user.photo_url) av.innerHTML = `<img src="${esc(state.user.photo_url)}" alt="">`;
     else av.textContent = (state.user.first_name || 'U')[0];
   } else {
-    // dev fallback
     state.user = { id: 1, first_name: 'Dev', username: 'dev' };
     document.getElementById('user-avatar').textContent = 'D';
   }
   state.initData = tg?.initData || '';
 }
 
-initUser();
+async function syncLangFromServer() {
+  if (!state.initData) return;
+  try {
+    const r = await api('/user/lang');
+    if (r?.lang && SUPPORTED_LANGS.includes(r.lang) && r.lang !== state.lang) {
+      await setLanguage(r.lang, { syncServer: false, notify: false });
+    }
+  } catch {}
+}
+
 async function loadWallet() {
   try {
     const b = await api('/balance');
@@ -633,6 +1084,7 @@ async function loadWallet() {
     if (chip) { chip.textContent = money(b.balance_usd); chip.hidden = false; }
   } catch {}
 }
+
 async function checkAdmin() {
   try {
     const r = await api('/admin/check');
@@ -641,8 +1093,12 @@ async function checkAdmin() {
     if (nav) nav.hidden = !state.isAdmin;
   } catch { state.isAdmin = false; }
 }
+
+initUser();
+applyStaticLang();
 checkAdmin();
 loadWallet();
+syncLangFromServer();
 render();
 
 // expose for inline handlers
@@ -650,3 +1106,4 @@ window.setRoute = setRoute;
 window.closeModal = closeModal;
 window.openBrand = openBrand;
 window.openTopup = openTopup;
+window.setLanguage = setLanguage;

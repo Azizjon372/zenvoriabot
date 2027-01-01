@@ -1,18 +1,39 @@
 require('dotenv').config();
-const { spawn } = require('child_process');
 
 // Start Express server
 require('./server');
 
-// Start bot in same process
+// Start User Bot
 const bot = require('./bot');
-const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
-if (PUBLIC_URL && PUBLIC_URL.indexOf('https://') === 0) {
-  bot.telegram.setChatMenuButton({ menuButton: { type: 'web_app', text: 'Open Zenvoria', web_app: { url: PUBLIC_URL } } })
-    .then(() => console.log('Menu button set to mini app'))
-    .catch(e => console.error('Menu button error:', e.message));
-}
-bot.launch().then(() => console.log('Bot started (polling)')).catch(e => { console.error('Bot launch error:', e); });
+const { createAdminBot } = require('./adminBot');
 
-process.once('SIGINT', () => bot.stop('SIGINT'));
-process.once('SIGTERM', () => bot.stop('SIGTERM'));
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
+
+if (bot.enabled) {
+  if (PUBLIC_URL && PUBLIC_URL.indexOf('https://') === 0) {
+    bot.telegram
+      .setChatMenuButton({
+        menuButton: { type: 'web_app', text: 'Open Zenvoria', web_app: { url: PUBLIC_URL } },
+      })
+      .then(() => console.log('Menu button set to mini app'))
+      .catch((e) => console.error('Menu button error:', e.message));
+  }
+  bot.launch().then(() => console.log('User bot started (polling)')).catch((e) => {
+    console.error('User bot launch error:', e.message);
+  });
+}
+
+// Start Dedicated Admin Bot (only when ADMIN_BOT_TOKEN differs from TELEGRAM_BOT_TOKEN)
+const adminBot = createAdminBot();
+if (adminBot.enabled) {
+  adminBot.launch().then(() => console.log('Admin bot started (polling)')).catch((e) => {
+    console.error('Admin bot launch error:', e.message);
+  });
+}
+
+const shutdown = (sig) => {
+  if (bot.enabled) bot.stop(sig);
+  if (adminBot.enabled) adminBot.stop(sig);
+};
+process.once('SIGINT', () => shutdown('SIGINT'));
+process.once('SIGTERM', () => shutdown('SIGTERM'));

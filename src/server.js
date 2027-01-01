@@ -7,18 +7,30 @@ const crypto = require('crypto');
 const yupay = require('./yupay');
 const db = require('./db');
 const admin = require('./admin');
+const { isTelegramBrand, verifyTelegramRecipient } = require('./telegramCheck');
+const { UZS_RATE, notifyAdminsNewReceipt } = require('./notify');
+const { normalizeLang } = require('./i18n');
 
 const app = express();
 const fs = require('fs');
-const bot = require('./bot');
+require('./bot'); // registers user bot in notify.js
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
-app.use(cors());
+const allowedOrigins = new Set();
+if (process.env.PUBLIC_URL) {
+  try { allowedOrigins.add(new URL(process.env.PUBLIC_URL).origin); } catch {}
+}
+app.use(cors({
+  origin(origin, cb) {
+    if (!origin || allowedOrigins.has(origin)) return cb(null, true);
+    return cb(null, false);
+  },
+}));
 app.use(express.json({ limit: '10mb' }));
 
 // ---- Telegram initData validation ----
 function validateInitData(initData) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!initData) return null;
+  if (!token || !initData) return null;
   const params = new URLSearchParams(initData);
   const hash = params.get('hash');
   if (!hash) return null;
@@ -29,7 +41,9 @@ function validateInitData(initData) {
     .join('\n');
   const secretKey = crypto.createHmac('sha256', 'WebAppData').update(token).digest();
   const calcHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
-  if (calcHash !== hash) return null;
+  const a = Buffer.from(calcHash, 'hex');
+  const b = Buffer.from(hash, 'hex');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   const userStr = params.get('user');
   if (!userStr) return null;
   try { return JSON.parse(userStr); } catch { return null; }
@@ -61,7 +75,14 @@ async function getCatalog() {
 // ---- API routes ----
 const api = express.Router();
 
-api.get('/health', (req, res) => res.json({ ok: true, time: new Date().toISOString(), hasYupayKey: !!process.env.YUPAY_API_KEY, hasBotToken: !!process.env.TELEGRAM_BOT_TOKEN, publicUrl: process.env.PUBLIC_URL || null }));
+api.get('/health', (req, res) => res.json({
+  ok: true,
+  time: new Date().toISOString(),
+  hasYupayKey: !!process.env.YUPAY_API_KEY,
+  hasBotToken: !!process.env.TELEGRAM_BOT_TOKEN,
+  hasAdminBotToken: !!process.env.ADMIN_BOT_TOKEN,
+  publicUrl: process.env.PUBLIC_URL || null,
+}));
 
 api.get('/me', async (req, res) => {
   try {
@@ -121,11 +142,21 @@ api.get('/brand/:slug', async (req, res) => {
 
 api.post('/validate', async (req, res) => {
   try {
-    const { brand, player_id, server_id } = req.body || {};
-    const body = { brand, player_id };
-    if (server_id) body.server_id = server_id;
+    const { brand, player_id, server_id, username } = req.body || {};
+    if (!brand || typeof brand !== 'string') {
+      return res.status(400).json({ error: 'brand required' });
+    }
+    if (isTelegramBrand(brand)) {
+      const target = username || player_id;
+      if (!target) return res.status(400).json({ error: 'username required' });
+      const r = await verifyTelegramRecipient(brand, target);
+      return res.json(r);
+    }
+    const body = { brand };
+    if (player_id) body.player_id = String(player_id).trim();
+    if (server_id) body.server_id = String(server_id).trim();
+    if (username) body.username = String(username).trim();
     const r = await yupay.validatePlayer(body);
-    // yupay.validatePlayer already passes body; but our wrapper signature differs. Fix below.
     res.json(r);
   } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
 });
@@ -157,10 +188,14 @@ api.post('/order', async (req, res) => {
 });
 
 api.get('/order/:id', async (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  const local = db.getOrderByMerchantId(req.params.id);
+  if (local && local.telegram_user_id !== Number(user.id) && !admin.isAdmin(user.id)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
   try {
     const r = await yupay.getOrder(req.params.id);
-    // update local db
-    const local = db.getOrderByMerchantId(req.params.id);
     if (local) {
       db.updateOrder(req.params.id, {
         status: r.status,
@@ -186,22 +221,50 @@ api.post('/topup/receipt', async (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
   const { amount, image_base64 } = req.body || {};
-  if (!image_base64) return res.status(400).json({ error: 'image required' });
+  const amountUzs = Number(amount);
+  if (!Number.isFinite(amountUzs) || amountUzs <= 0) {
+    return res.status(400).json({ error: 'valid positive amount required' });
+  }
+  if (!image_base64 || typeof image_base64 !== 'string') {
+    return res.status(400).json({ error: 'image required' });
+  }
   try {
-    const base64 = String(image_base64).replace(/^data:image\/\w+;base64,/, '');
-    const buf = Buffer.from(base64, 'base64');
-    const uploadsDir = path.join(process.cwd(), 'uploads');
-    fs.mkdirSync(uploadsDir, { recursive: true });
-    const filename = `receipt_${user.id}_${Date.now()}.jpg`;
-    const filePath = path.join(uploadsDir, filename);
-    fs.writeFileSync(filePath, buf);
-    db.saveTopupReceipt({ telegram_user_id: user.id, amount_usd: Number(amount) || 0, file_path: filePath });
-    const admins = (process.env.ADMIN_TELEGRAM_IDS || '5494002744').split(',').map(s => s.trim()).filter(Boolean);
-    for (const aid of admins) {
-      try { await bot.telegram.sendPhoto(Number(aid), { source: buf }, { caption: `Top-up receipt\nUser: ${user.id}\nAmount: ${amount}` }); }
-      catch (e) { console.error('notify admin failed', e.message); }
+    const raw = image_base64.trim();
+    const mimeMatch = raw.match(/^data:image\/([a-z0-9.+-]+);base64,/i);
+    let ext = 'jpg';
+    if (mimeMatch) {
+      const subtype = mimeMatch[1].toLowerCase();
+      const allowed = { jpeg: 'jpg', jpg: 'jpg', png: 'png', webp: 'webp', gif: 'gif', heic: 'heic', heif: 'heif', bmp: 'bmp' };
+      if (!allowed[subtype]) {
+        return res.status(400).json({ error: 'unsupported image format' });
+      }
+      ext = allowed[subtype];
     }
-    res.json({ ok: true, file: filename });
+    const base64 = (mimeMatch ? raw.slice(mimeMatch[0].length) : raw).replace(/\s+/g, '');
+    const buf = Buffer.from(base64, 'base64');
+    if (!buf.length || buf.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ error: 'image must be under 5MB' });
+    }
+    const uploadsDir = path.resolve(process.cwd(), 'uploads');
+    fs.mkdirSync(uploadsDir, { recursive: true });
+    const filename = `receipt_${Number(user.id)}_${Date.now()}.${ext}`;
+    const filePath = path.resolve(uploadsDir, filename);
+    if (!filePath.startsWith(uploadsDir + path.sep)) {
+      return res.status(400).json({ error: 'invalid file path' });
+    }
+    fs.writeFileSync(filePath, buf);
+
+    const amountUsd = Number((amountUzs / UZS_RATE).toFixed(4));
+    db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name });
+    const receipt = db.saveTopupReceipt({
+      telegram_user_id: user.id,
+      user_name: `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || 'User',
+      amount_uzs: amountUzs,
+      amount_usd: amountUsd,
+      file_path: filePath,
+    });
+    const notifyRes = await notifyAdminsNewReceipt({ receipt, photoBuffer: buf });
+    res.json({ ok: true, id: receipt.id, file: filename, notified: notifyRes.delivered });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -209,6 +272,21 @@ api.get('/balance', (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
   res.json({ balance_usd: db.getUserBalance(user.id) });
+});
+
+api.get('/user/lang', (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  res.json({ lang: db.getUserLang(user.id) });
+});
+
+api.post('/user/lang', (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  const lang = normalizeLang(req.body?.lang);
+  db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name, lang });
+  db.setUserLang(user.id, lang);
+  res.json({ ok: true, lang });
 });
 
 // ---- Admin endpoints ----
@@ -337,7 +415,7 @@ app.use((req, res, next) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server listening on ${PORT}`));
+const PORT = Number(process.env.PORT) || 3000;
+app.listen(PORT, '0.0.0.0', () => console.log(`Server listening on http://0.0.0.0:${PORT}`));
 
 module.exports = app;
