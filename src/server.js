@@ -133,7 +133,8 @@ api.get('/health', (req, res) => res.json({
   hasAdminBotToken: !!process.env.ADMIN_BOT_TOKEN,
   hasMongoUri: !!process.env.MONGODB_URI,
   mongoConnected: db.isMongoConnected(),
-  mongoError: db.isMongoConnected() ? null : db.getLastMongoError(),
+  mongoDb: db.getMongoMeta().dbName,
+  mongoError: db.isMongoConnected() ? db.getMongoMeta().writeError : db.getLastMongoError(),
   publicUrl: process.env.PUBLIC_URL || null,
 }));
 
@@ -214,15 +215,25 @@ api.post('/validate', async (req, res) => {
   } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
 });
 
+function toTwoDecimals(val) {
+  if (val === undefined || val === null || val === '') return undefined;
+  const n = Number(val);
+  if (!Number.isFinite(n)) return undefined;
+  return Number((Math.round((n + Number.EPSILON) * 100) / 100).toFixed(2));
+}
+
 api.post('/order', async (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: 'Unauthorized: open via Telegram' });
   try {
     const { sku_id, brand_slug, product_name, sku_name, quantity, amount_usd, expected_price, fulfillment_data } = req.body || {};
     const merchant_order_id = `ZV-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const body = { merchant_order_id, sku_id, expected_price, fulfillment_data: fulfillment_data || {} };
+    const body = { merchant_order_id, sku_id, fulfillment_data: fulfillment_data || {} };
+    const normPrice = toTwoDecimals(expected_price);
+    if (normPrice !== undefined) body.expected_price = normPrice;
     if (quantity != null) body.quantity = quantity;
-    if (amount_usd != null) body.amount_usd = amount_usd;
+    const normAmt = toTwoDecimals(amount_usd);
+    if (normAmt !== undefined) body.amount_usd = normAmt;
     const r = await yupay.createOrder(body);
     db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name });
     db.saveOrder({
@@ -324,6 +335,7 @@ api.post('/topup/receipt', async (req, res) => {
 api.get('/balance', (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
+  db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name });
   res.json({ balance_usd: db.getUserBalance(user.id) });
 });
 

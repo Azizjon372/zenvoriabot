@@ -12,9 +12,12 @@ let nextReceiptId = 1;
 
 let mongoClient = null;
 let mongoDb = null;
+let mongoDbName = null;
 let mongoReady = false;
 let lastMongoError = null;
+let lastMongoWriteError = null;
 let mongoInitPromise = null;
+const pendingWrites = [];
 
 function sanitizeErrorMsg(err) {
   return String(err?.message || err || 'unknown')
@@ -77,12 +80,30 @@ function stripMongoId(doc) {
 }
 
 function persistAsync(label, fn) {
-  if (!mongoReady || !mongoDb) return;
+  if (!mongoReady || !mongoDb) {
+    if (process.env.MONGODB_URI && pendingWrites.length < 500) {
+      pendingWrites.push({ label, fn });
+    }
+    return;
+  }
   Promise.resolve()
     .then(fn)
+    .then(() => {
+      lastMongoWriteError = null;
+    })
     .catch((err) => {
-      console.error(`[db] MongoDB write failed (${label}):`, err?.message || err);
+      const code = err?.code ? ` (${err.code})` : '';
+      lastMongoWriteError = `${err?.name || 'Error'}${code}`;
+      console.error(`[db] MongoDB write failed (${label}):`, sanitizeErrorMsg(err));
     });
+}
+
+function flushPendingWrites() {
+  if (!mongoReady || !mongoDb || !pendingWrites.length) return;
+  const queued = pendingWrites.splice(0, pendingWrites.length);
+  for (const item of queued) {
+    persistAsync(item.label, item.fn);
+  }
 }
 
 function normalizeMongoUri(raw) {
@@ -118,6 +139,7 @@ async function initMongo() {
     await mongoClient.db('admin').command({ ping: 1 });
     const dbName = extractDbName(uri);
     mongoDb = mongoClient.db(dbName);
+    mongoDbName = dbName;
 
     // Ensure indexes for fast, conflict-free queries
     await Promise.all([
@@ -178,6 +200,7 @@ async function initMongo() {
 
     mongoReady = true;
     lastMongoError = null;
+    flushPendingWrites();
     console.log(
       `[db] Connected to MongoDB (${dbName}) — loaded ${users.size} users, ${orders.length} orders, ${topupReceipts.length} receipts, ${priceOverrides.size} price overrides.`
     );
@@ -222,7 +245,15 @@ function isMongoConnected() {
 }
 
 function getLastMongoError() {
-  return lastMongoError;
+  return lastMongoError || lastMongoWriteError;
+}
+
+function getMongoMeta() {
+  return {
+    dbName: mongoDbName,
+    pendingWrites: pendingWrites.length,
+    writeError: lastMongoWriteError,
+  };
 }
 
 module.exports = {
@@ -230,6 +261,7 @@ module.exports = {
   closeMongo,
   isMongoConnected,
   getLastMongoError,
+  getMongoMeta,
   upsertUser(u) {
     const id = safeNum(u?.id);
     if (!id) return null;
@@ -248,15 +280,12 @@ module.exports = {
       if (first_name !== null) patch.first_name = first_name;
       if (last_name !== null) patch.last_name = last_name;
       if (lang) patch.lang = lang;
+      const updateDoc = {
+        $setOnInsert: { balance_usd: 0, created_at: existing.created_at || nowIso() },
+      };
+      if (Object.keys(patch).length > 0) updateDoc.$set = patch;
       persistAsync('upsertUser:update', () =>
-        mongoDb.collection('users').updateOne(
-          { telegram_id: id },
-          {
-            $set: patch,
-            $setOnInsert: { balance_usd: 0, created_at: existing.created_at || nowIso() },
-          },
-          { upsert: true }
-        )
+        mongoDb.collection('users').updateOne({ telegram_id: id }, updateDoc, { upsert: true })
       );
       return existing;
     }
