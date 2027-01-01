@@ -2,12 +2,14 @@
 Zenvoria — Single-file Python Edition (FastAPI Mini App API + User Bot + Admin Bot)
 
 Requirements (same as python/requirements.txt):
-  pip install aiogram==3.13.1 fastapi==0.115.0 uvicorn==0.30.6 httpx==0.27.2 python-dotenv==1.0.1 python-multipart==0.0.9
+  pip install -r requirements.txt
 
 Environment variables (.env):
   TELEGRAM_BOT_TOKEN=   # Main user bot token (required to start user bot)
   ADMIN_BOT_TOKEN=      # Optional separate admin bot token (falls back to main bot if empty)
   ADMIN_TELEGRAM_IDS=   # Comma-separated Telegram admin user IDs (e.g. 5494002744)
+  MONGODB_URI=          # Optional MongoDB Atlas URI (falls back to local SQLite data.db if empty)
+  MONGODB_DB=           # Optional MongoDB database name (default: extracted from URI or "zenvoria")
   YUPAY_API_KEY=        # Optional YuPay API key (falls back to bundled catalog.json if empty)
   YUPAY_BASE_URL=       # Default: https://api.yupay.uz
   PUBLIC_URL=           # Public HTTPS URL of the Mini App
@@ -40,6 +42,7 @@ from urllib.parse import parse_qsl, quote, urlparse
 import httpx
 import uvicorn
 from aiogram import Bot, Dispatcher, F, Router
+from aiogram.exceptions import TelegramConflictError
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     BufferedInputFile,
@@ -56,6 +59,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+try:
+    from pymongo import ASCENDING, DESCENDING, MongoClient
+    from pymongo.errors import DuplicateKeyError
+except ImportError:
+    MongoClient = None  # type: ignore[assignment]
+    ASCENDING = 1  # type: ignore[assignment]
+    DESCENDING = -1  # type: ignore[assignment]
+    DuplicateKeyError = Exception  # type: ignore[assignment,misc]
+
 # ==============================================================================
 # 1. CONFIG
 # ==============================================================================
@@ -71,6 +83,8 @@ ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "").strip()
 YUPAY_BASE_URL = os.getenv("YUPAY_BASE_URL", "https://api.yupay.uz").rstrip("/")
 YUPAY_API_KEY = os.getenv("YUPAY_API_KEY", "").strip()
 PUBLIC_URL = os.getenv("PUBLIC_URL", "").rstrip("/")
+MONGODB_URI = os.getenv("MONGODB_URI", "").strip()
+MONGODB_DB = os.getenv("MONGODB_DB", "").strip()
 PORT = int(os.getenv("PORT", "3000"))
 IS_PROD = os.getenv("NODE_ENV", "").lower() == "production"
 
@@ -600,8 +614,95 @@ def lang_keyboard(prefix: str = "set_lang") -> InlineKeyboardMarkup:
 
 
 # ==============================================================================
-# 3. DATABASE (SQLite, parameterized queries)
+# 3. DATABASE (MongoDB Atlas via MONGODB_URI, with SQLite fallback)
 # ==============================================================================
+_mongo_client: Any = None
+_mongo_db: Any = None
+_mongo_ready: bool = False
+
+
+def _extract_mongo_db_name(uri: str) -> str:
+    try:
+        cleaned = (uri or "").strip()
+        after_proto = cleaned.split("://", 1)[1] if "://" in cleaned else ""
+        slash_idx = after_proto.find("/")
+        if slash_idx == -1:
+            return MONGODB_DB or "zenvoria"
+        path_part = after_proto[slash_idx + 1 :].split("?", 1)[0].strip()
+        return path_part or MONGODB_DB or "zenvoria"
+    except Exception:
+        return MONGODB_DB or "zenvoria"
+
+
+def _strip_mongo_id(doc: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    if not doc:
+        return None
+    out = dict(doc)
+    out.pop("_id", None)
+    return out
+
+
+def is_mongo_connected() -> bool:
+    return bool(_mongo_ready and _mongo_db is not None)
+
+
+def close_mongo() -> None:
+    global _mongo_client, _mongo_db, _mongo_ready
+    if _mongo_client is not None:
+        try:
+            _mongo_client.close()
+        except Exception:
+            pass
+    _mongo_client = None
+    _mongo_db = None
+    _mongo_ready = False
+
+
+def _init_mongo() -> bool:
+    global _mongo_client, _mongo_db, _mongo_ready
+    if not MONGODB_URI:
+        print("[db] MONGODB_URI not set — using local SQLite data.db.")
+        return False
+    if MongoClient is None:
+        print("[db] pymongo not installed — using local SQLite data.db.")
+        return False
+    if _mongo_ready:
+        return True
+    try:
+        client = MongoClient(MONGODB_URI, serverSelectionTimeoutMS=10000)
+        client.admin.command("ping")
+        db_name = _extract_mongo_db_name(MONGODB_URI)
+        mdb = client[db_name]
+        mdb["users"].create_index([("telegram_id", ASCENDING)], unique=True)
+        mdb["orders"].create_index([("merchant_order_id", ASCENDING)], unique=True)
+        mdb["orders"].create_index([("telegram_user_id", ASCENDING), ("id", DESCENDING)])
+        mdb["price_overrides"].create_index([("sku_id", ASCENDING)], unique=True)
+        mdb["topup_receipts"].create_index([("id", ASCENDING)], unique=True)
+        mdb["topup_receipts"].create_index([("status", ASCENDING), ("id", DESCENDING)])
+        _mongo_client = client
+        _mongo_db = mdb
+        _mongo_ready = True
+        print(
+            f"[db] Connected to MongoDB ({db_name}) — "
+            f"{mdb['users'].count_documents({})} users, "
+            f"{mdb['orders'].count_documents({})} orders, "
+            f"{mdb['topup_receipts'].count_documents({})} receipts."
+        )
+        return True
+    except Exception as e:
+        print(f"[db] MongoDB connection failed — falling back to SQLite data.db: {e}")
+        close_mongo()
+        return False
+
+
+def _mongo_next_id(collection_name: str) -> int:
+    last = _mongo_db[collection_name].find_one({}, {"id": 1}, sort=[("id", DESCENDING)])
+    try:
+        return int(last["id"]) + 1 if last and last.get("id") is not None else 1
+    except Exception:
+        return 1
+
+
 def get_conn() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -609,6 +710,8 @@ def get_conn() -> sqlite3.Connection:
 
 
 def init_db() -> None:
+    if _init_mongo():
+        return
     with get_conn() as conn:
         conn.executescript(
             """
@@ -683,6 +786,31 @@ def db_upsert_user(
     last_name: Optional[str] = None,
     lang: Optional[str] = None,
 ) -> None:
+    tid = int(telegram_id)
+    if is_mongo_connected():
+        patch: Dict[str, Any] = {}
+        set_on_insert: Dict[str, Any] = {"balance_usd": 0.0, "created_at": now_iso()}
+        if username is not None:
+            patch["username"] = str(username)
+        else:
+            set_on_insert["username"] = None
+        if first_name is not None:
+            patch["first_name"] = str(first_name)
+        else:
+            set_on_insert["first_name"] = None
+        if last_name is not None:
+            patch["last_name"] = str(last_name)
+        else:
+            set_on_insert["last_name"] = None
+        if lang:
+            patch["lang"] = normalize_lang(lang)
+        else:
+            set_on_insert["lang"] = DEFAULT_LANG
+        update: Dict[str, Any] = {"$setOnInsert": set_on_insert}
+        if patch:
+            update["$set"] = patch
+        _mongo_db["users"].update_one({"telegram_id": tid}, update, upsert=True)
+        return
     with get_conn() as conn:
         if lang:
             conn.execute(
@@ -695,7 +823,7 @@ def db_upsert_user(
                   last_name=COALESCE(excluded.last_name, users.last_name),
                   lang=excluded.lang
                 """,
-                (int(telegram_id), username, first_name, last_name, normalize_lang(lang)),
+                (tid, username, first_name, last_name, normalize_lang(lang)),
             )
         else:
             conn.execute(
@@ -707,61 +835,133 @@ def db_upsert_user(
                   first_name=COALESCE(excluded.first_name, users.first_name),
                   last_name=COALESCE(excluded.last_name, users.last_name)
                 """,
-                (int(telegram_id), username, first_name, last_name),
+                (tid, username, first_name, last_name),
             )
 
 
 def db_get_user_lang(telegram_id: Optional[int]) -> str:
     if telegram_id is None:
         return DEFAULT_LANG
+    tid = int(telegram_id)
+    if is_mongo_connected():
+        doc = _mongo_db["users"].find_one({"telegram_id": tid}, {"lang": 1})
+        return normalize_lang(doc.get("lang")) if doc else DEFAULT_LANG
     with get_conn() as conn:
-        row = conn.execute("SELECT lang FROM users WHERE telegram_id = ?", (int(telegram_id),)).fetchone()
+        row = conn.execute("SELECT lang FROM users WHERE telegram_id = ?", (tid,)).fetchone()
     return normalize_lang(row["lang"]) if row else DEFAULT_LANG
 
 
 def db_set_user_lang(telegram_id: int, lang: str) -> str:
+    tid = int(telegram_id)
     code = normalize_lang(lang)
+    if is_mongo_connected():
+        _mongo_db["users"].update_one(
+            {"telegram_id": tid},
+            {
+                "$set": {"lang": code},
+                "$setOnInsert": {
+                    "username": None,
+                    "first_name": None,
+                    "last_name": None,
+                    "balance_usd": 0.0,
+                    "created_at": now_iso(),
+                },
+            },
+            upsert=True,
+        )
+        return code
     with get_conn() as conn:
         conn.execute(
             """
             INSERT INTO users (telegram_id, lang) VALUES (?, ?)
             ON CONFLICT(telegram_id) DO UPDATE SET lang = excluded.lang
             """,
-            (int(telegram_id), code),
+            (tid, code),
         )
     return code
 
 
 def db_get_user_balance(telegram_id: int) -> float:
+    tid = int(telegram_id)
+    if is_mongo_connected():
+        doc = _mongo_db["users"].find_one({"telegram_id": tid}, {"balance_usd": 1})
+        return float(doc.get("balance_usd") or 0.0) if doc else 0.0
     with get_conn() as conn:
-        row = conn.execute("SELECT balance_usd FROM users WHERE telegram_id = ?", (int(telegram_id),)).fetchone()
+        row = conn.execute("SELECT balance_usd FROM users WHERE telegram_id = ?", (tid,)).fetchone()
     return float(row["balance_usd"] or 0.0) if row else 0.0
 
 
 def db_add_user_balance(telegram_id: int, amount_usd: float) -> float:
+    tid = int(telegram_id)
+    delta = float(amount_usd)
+    if is_mongo_connected():
+        _mongo_db["users"].update_one(
+            {"telegram_id": tid},
+            {
+                "$inc": {"balance_usd": delta},
+                "$setOnInsert": {
+                    "username": None,
+                    "first_name": None,
+                    "last_name": None,
+                    "lang": DEFAULT_LANG,
+                    "created_at": now_iso(),
+                },
+            },
+            upsert=True,
+        )
+        bal = round(db_get_user_balance(tid), 6)
+        _mongo_db["users"].update_one({"telegram_id": tid}, {"$set": {"balance_usd": bal}})
+        return bal
     with get_conn() as conn:
         conn.execute(
             """
             INSERT INTO users (telegram_id, balance_usd) VALUES (?, ?)
             ON CONFLICT(telegram_id) DO UPDATE SET balance_usd = ROUND(COALESCE(balance_usd, 0) + ?, 6)
             """,
-            (int(telegram_id), float(amount_usd), float(amount_usd)),
+            (tid, delta, delta),
         )
-    return db_get_user_balance(telegram_id)
+    return db_get_user_balance(tid)
 
 
 def db_get_all_users(limit: int = 100) -> List[Dict[str, Any]]:
+    lim = max(1, min(10000, int(limit)))
+    if is_mongo_connected():
+        docs = _mongo_db["users"].find({}, {"_id": 0}).sort("created_at", DESCENDING).limit(lim)
+        return [dict(d) for d in docs]
     with get_conn() as conn:
-        rows = conn.execute("SELECT * FROM users ORDER BY created_at DESC LIMIT ?", (int(limit),)).fetchall()
+        rows = conn.execute("SELECT * FROM users ORDER BY created_at DESC LIMIT ?", (lim,)).fetchall()
     return [dict(r) for r in rows]
 
 
 def db_count_users() -> int:
+    if is_mongo_connected():
+        return int(_mongo_db["users"].count_documents({}))
     with get_conn() as conn:
         return int(conn.execute("SELECT COUNT(*) AS c FROM users").fetchone()["c"])
 
 
 def db_save_order(order: Dict[str, Any]) -> None:
+    if is_mongo_connected():
+        ts = now_iso()
+        mid = str(order["merchant_order_id"])
+        doc = {
+            "id": _mongo_next_id("orders"),
+            "telegram_user_id": int(order["telegram_user_id"]),
+            "merchant_order_id": mid,
+            "order_id": None if order.get("order_id") is None else str(order["order_id"]),
+            "sku_id": str(order["sku_id"]),
+            "brand_slug": None if order.get("brand_slug") is None else str(order["brand_slug"]),
+            "product_name": None if order.get("product_name") is None else str(order["product_name"]),
+            "sku_name": None if order.get("sku_name") is None else str(order["sku_name"]),
+            "price_usd": None if order.get("price_usd") is None else str(order["price_usd"]),
+            "status": str(order.get("status") or "paid"),
+            "failure_reason": None if order.get("failure_reason") is None else str(order["failure_reason"]),
+            "delivery_json": None if order.get("delivery_json") is None else str(order["delivery_json"]),
+            "created_at": ts,
+            "updated_at": ts,
+        }
+        _mongo_db["orders"].update_one({"merchant_order_id": mid}, {"$set": doc}, upsert=True)
+        return
     with get_conn() as conn:
         conn.execute(
             """
@@ -787,6 +987,20 @@ def db_save_order(order: Dict[str, Any]) -> None:
 
 
 def db_update_order(merchant_order_id: str, status: Optional[str], failure_reason: Optional[str], delivery_json: Optional[str]) -> None:
+    mid = str(merchant_order_id)
+    if is_mongo_connected():
+        _mongo_db["orders"].update_one(
+            {"merchant_order_id": mid},
+            {
+                "$set": {
+                    "status": status,
+                    "failure_reason": failure_reason,
+                    "delivery_json": delivery_json,
+                    "updated_at": now_iso(),
+                }
+            },
+        )
+        return
     with get_conn() as conn:
         conn.execute(
             """
@@ -794,43 +1008,80 @@ def db_update_order(merchant_order_id: str, status: Optional[str], failure_reaso
             SET status = ?, failure_reason = ?, delivery_json = ?, updated_at = datetime('now')
             WHERE merchant_order_id = ?
             """,
-            (status, failure_reason, delivery_json, merchant_order_id),
+            (status, failure_reason, delivery_json, mid),
         )
 
 
 def db_get_order_by_merchant_id(merchant_order_id: str) -> Optional[Dict[str, Any]]:
+    mid = str(merchant_order_id)
+    if is_mongo_connected():
+        return _strip_mongo_id(_mongo_db["orders"].find_one({"merchant_order_id": mid}))
     with get_conn() as conn:
-        row = conn.execute("SELECT * FROM orders WHERE merchant_order_id = ?", (merchant_order_id,)).fetchone()
+        row = conn.execute("SELECT * FROM orders WHERE merchant_order_id = ?", (mid,)).fetchone()
     return dict(row) if row else None
 
 
 def db_get_orders_by_user(telegram_id: int, limit: int = 50) -> List[Dict[str, Any]]:
+    tid = int(telegram_id)
+    lim = max(1, min(200, int(limit)))
+    if is_mongo_connected():
+        docs = (
+            _mongo_db["orders"]
+            .find({"telegram_user_id": tid}, {"_id": 0})
+            .sort("id", DESCENDING)
+            .limit(lim)
+        )
+        return [dict(d) for d in docs]
     with get_conn() as conn:
         rows = conn.execute(
             "SELECT * FROM orders WHERE telegram_user_id = ? ORDER BY id DESC LIMIT ?",
-            (int(telegram_id), int(limit)),
+            (tid, lim),
         ).fetchall()
     return [dict(r) for r in rows]
 
 
 def db_get_all_orders(limit: int = 100) -> List[Dict[str, Any]]:
+    lim = max(1, min(500, int(limit)))
+    if is_mongo_connected():
+        docs = _mongo_db["orders"].find({}, {"_id": 0}).sort("id", DESCENDING).limit(lim)
+        return [dict(d) for d in docs]
     with get_conn() as conn:
-        rows = conn.execute("SELECT * FROM orders ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+        rows = conn.execute("SELECT * FROM orders ORDER BY id DESC LIMIT ?", (lim,)).fetchall()
     return [dict(r) for r in rows]
 
 
 def db_count_orders() -> int:
+    if is_mongo_connected():
+        return int(_mongo_db["orders"].count_documents({}))
     with get_conn() as conn:
         return int(conn.execute("SELECT COUNT(*) AS c FROM orders").fetchone()["c"])
 
 
 def db_orders_by_status() -> List[Dict[str, Any]]:
+    if is_mongo_connected():
+        rows = _mongo_db["orders"].aggregate(
+            [{"$group": {"_id": "$status", "c": {"$sum": 1}}}]
+        )
+        return [{"status": r.get("_id"), "c": int(r.get("c") or 0)} for r in rows]
     with get_conn() as conn:
         rows = conn.execute("SELECT status, COUNT(*) AS c FROM orders GROUP BY status").fetchall()
     return [dict(r) for r in rows]
 
 
 def db_revenue_usd() -> float:
+    if is_mongo_connected():
+        total = 0.0
+        for doc in _mongo_db["orders"].find(
+            {"status": {"$in": ["delivered", "paid", "completed"]}},
+            {"_id": 0, "price_usd": 1},
+        ):
+            try:
+                val = float(doc.get("price_usd"))
+                if val == val:  # not NaN
+                    total += val
+            except Exception:
+                pass
+        return total
     with get_conn() as conn:
         row = conn.execute(
             "SELECT COALESCE(SUM(CAST(price_usd AS REAL)), 0) AS s FROM orders WHERE status IN ('delivered','paid','completed')"
@@ -846,6 +1097,28 @@ def db_save_receipt(
     file_path: Optional[str] = None,
     file_id: Optional[str] = None,
 ) -> Dict[str, Any]:
+    if is_mongo_connected():
+        for _ in range(5):
+            rid = _mongo_next_id("topup_receipts")
+            doc = {
+                "id": rid,
+                "telegram_user_id": int(telegram_user_id),
+                "user_name": str(user_name or ""),
+                "amount_uzs": float(amount_uzs),
+                "amount_usd": float(amount_usd),
+                "file_path": None if file_path is None else str(file_path),
+                "file_id": None if file_id is None else str(file_id),
+                "status": "pending",
+                "reviewed_by": None,
+                "reviewed_at": None,
+                "created_at": now_iso(),
+            }
+            try:
+                _mongo_db["topup_receipts"].insert_one(dict(doc))
+                return doc
+            except DuplicateKeyError:
+                continue
+        raise RuntimeError("Failed to allocate unique top-up receipt ID")
     with get_conn() as conn:
         cur = conn.execute(
             """
@@ -860,13 +1133,23 @@ def db_save_receipt(
 
 
 def db_get_receipt(receipt_id: int) -> Optional[Dict[str, Any]]:
+    rid = int(receipt_id)
+    if is_mongo_connected():
+        return _strip_mongo_id(_mongo_db["topup_receipts"].find_one({"id": rid}))
     with get_conn() as conn:
-        row = conn.execute("SELECT * FROM topup_receipts WHERE id = ?", (int(receipt_id),)).fetchone()
+        row = conn.execute("SELECT * FROM topup_receipts WHERE id = ?", (rid,)).fetchone()
     return dict(row) if row else None
 
 
 def db_update_receipt_status(receipt_id: int, status: str, reviewed_by: int) -> bool:
     """Atomically transitions a pending receipt to approved/rejected to prevent double-crediting."""
+    rid = int(receipt_id)
+    if is_mongo_connected():
+        res = _mongo_db["topup_receipts"].update_one(
+            {"id": rid, "status": "pending"},
+            {"$set": {"status": str(status), "reviewed_by": int(reviewed_by), "reviewed_at": now_iso()}},
+        )
+        return res.modified_count == 1
     with get_conn() as conn:
         cur = conn.execute(
             """
@@ -874,38 +1157,70 @@ def db_update_receipt_status(receipt_id: int, status: str, reviewed_by: int) -> 
             SET status = ?, reviewed_by = ?, reviewed_at = ?
             WHERE id = ? AND status = 'pending'
             """,
-            (status, int(reviewed_by), now_iso(), int(receipt_id)),
+            (status, int(reviewed_by), now_iso(), rid),
         )
     return cur.rowcount == 1
 
 
 def db_get_pending_receipts(limit: int = 10) -> List[Dict[str, Any]]:
+    lim = max(1, min(100, int(limit)))
+    if is_mongo_connected():
+        docs = (
+            _mongo_db["topup_receipts"]
+            .find({"status": "pending"}, {"_id": 0})
+            .sort("id", DESCENDING)
+            .limit(lim)
+        )
+        return [dict(d) for d in docs]
     with get_conn() as conn:
         rows = conn.execute(
             "SELECT * FROM topup_receipts WHERE status = 'pending' ORDER BY id DESC LIMIT ?",
-            (int(limit),),
+            (lim,),
         ).fetchall()
     return [dict(r) for r in rows]
 
 
 def db_count_pending_receipts() -> int:
+    if is_mongo_connected():
+        return int(_mongo_db["topup_receipts"].count_documents({"status": "pending"}))
     with get_conn() as conn:
         return int(conn.execute("SELECT COUNT(*) AS c FROM topup_receipts WHERE status = 'pending'").fetchone()["c"])
 
 
 def db_get_price_overrides_map() -> Dict[str, Dict[str, Any]]:
+    if is_mongo_connected():
+        docs = _mongo_db["price_overrides"].find({}, {"_id": 0})
+        return {str(d["sku_id"]): dict(d) for d in docs if d.get("sku_id")}
     with get_conn() as conn:
         rows = conn.execute("SELECT * FROM price_overrides").fetchall()
     return {r["sku_id"]: dict(r) for r in rows}
 
 
 def db_get_price_override(sku_id: str) -> Optional[Dict[str, Any]]:
+    sid = str(sku_id)
+    if is_mongo_connected():
+        return _strip_mongo_id(_mongo_db["price_overrides"].find_one({"sku_id": sid}))
     with get_conn() as conn:
-        row = conn.execute("SELECT * FROM price_overrides WHERE sku_id = ?", (sku_id,)).fetchone()
+        row = conn.execute("SELECT * FROM price_overrides WHERE sku_id = ?", (sid,)).fetchone()
     return dict(row) if row else None
 
 
 def db_set_price_override(sku_id: str, price_usd: Optional[float], unit_price_usd: Optional[float]) -> None:
+    sid = str(sku_id)
+    if is_mongo_connected():
+        _mongo_db["price_overrides"].update_one(
+            {"sku_id": sid},
+            {
+                "$set": {
+                    "sku_id": sid,
+                    "price_usd": None if price_usd is None else str(price_usd),
+                    "unit_price_usd": None if unit_price_usd is None else str(unit_price_usd),
+                    "updated_at": now_iso(),
+                }
+            },
+            upsert=True,
+        )
+        return
     with get_conn() as conn:
         conn.execute(
             """
@@ -917,7 +1232,7 @@ def db_set_price_override(sku_id: str, price_usd: Optional[float], unit_price_us
               updated_at = datetime('now')
             """,
             (
-                sku_id,
+                sid,
                 None if price_usd is None else str(price_usd),
                 None if unit_price_usd is None else str(unit_price_usd),
             ),
@@ -925,8 +1240,12 @@ def db_set_price_override(sku_id: str, price_usd: Optional[float], unit_price_us
 
 
 def db_delete_price_override(sku_id: str) -> None:
+    sid = str(sku_id)
+    if is_mongo_connected():
+        _mongo_db["price_overrides"].delete_one({"sku_id": sid})
+        return
     with get_conn() as conn:
-        conn.execute("DELETE FROM price_overrides WHERE sku_id = ?", (sku_id,))
+        conn.execute("DELETE FROM price_overrides WHERE sku_id = ?", (sid,))
 
 
 # ==============================================================================
@@ -2268,6 +2587,8 @@ async def api_health() -> Dict[str, Any]:
         "hasYupayKey": bool(YUPAY_API_KEY),
         "hasBotToken": bool(TELEGRAM_BOT_TOKEN),
         "hasAdminBotToken": bool(ADMIN_BOT_TOKEN),
+        "hasMongoUri": bool(MONGODB_URI),
+        "mongoConnected": is_mongo_connected(),
         "publicUrl": PUBLIC_URL or None,
     }
 
@@ -2646,42 +2967,63 @@ async def run_web_server() -> None:
     await server.serve()
 
 
+async def run_polling_safely(label: str, dp: Dispatcher, bot: Bot, attempt: int = 1) -> None:
+    try:
+        await bot.delete_webhook(drop_pending_updates=True)
+        print(f"[{label}] Starting polling...")
+        await dp.start_polling(bot, handle_signals=False)
+    except TelegramConflictError:
+        if attempt == 1:
+            print(f"[{label}] 409 Conflict on startup, retrying once after 3s...")
+            await asyncio.sleep(3)
+            await run_polling_safely(label, dp, bot, attempt=2)
+            return
+        print(f"[{label}] Polling skipped: another bot instance is already active (409 Conflict). Web API remains active.")
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:
+        print(f"[{label}] Polling error: {e}")
+
+
 async def main() -> None:
     global user_bot, admin_bot
     init_db()
 
+    disable_polling = os.getenv("DISABLE_POLLING", "").strip().lower() == "true"
     tasks: List[asyncio.Task[Any]] = [asyncio.create_task(run_web_server())]
 
     if TELEGRAM_BOT_TOKEN:
         user_bot = Bot(token=TELEGRAM_BOT_TOKEN)
-        dp_user = Dispatcher()
-        dp_user.include_router(build_user_router())
+        if not disable_polling:
+            dp_user = Dispatcher()
+            dp_user.include_router(build_user_router())
 
-        dedicated_admin = bool(ADMIN_BOT_TOKEN and ADMIN_BOT_TOKEN != TELEGRAM_BOT_TOKEN)
-        if not dedicated_admin:
-            dp_user.include_router(build_admin_router(is_dedicated=False))
+            dedicated_admin = bool(ADMIN_BOT_TOKEN and ADMIN_BOT_TOKEN != TELEGRAM_BOT_TOKEN)
+            if not dedicated_admin:
+                dp_user.include_router(build_admin_router(is_dedicated=False))
 
-        if PUBLIC_URL.startswith("https://"):
-            try:
-                await user_bot.set_chat_menu_button(
-                    menu_button=MenuButtonWebApp(text="Open Zenvoria", web_app=WebAppInfo(url=PUBLIC_URL))
-                )
-            except Exception as e:
-                print(f"[bot] Menu button error: {e}")
+            if PUBLIC_URL.startswith("https://"):
+                try:
+                    await user_bot.set_chat_menu_button(
+                        menu_button=MenuButtonWebApp(text="Open Zenvoria", web_app=WebAppInfo(url=PUBLIC_URL))
+                    )
+                except Exception as e:
+                    print(f"[bot] Menu button error: {e}")
 
-        await user_bot.delete_webhook(drop_pending_updates=True)
-        print("[bot] Starting User Bot polling...")
-        tasks.append(asyncio.create_task(dp_user.start_polling(user_bot)))
+            tasks.append(asyncio.create_task(run_polling_safely("bot", dp_user, user_bot)))
+        else:
+            print("[bot] Polling disabled via DISABLE_POLLING=true.")
     else:
         print("[bot] TELEGRAM_BOT_TOKEN not set — User Bot polling disabled.")
 
     if ADMIN_BOT_TOKEN and ADMIN_BOT_TOKEN != TELEGRAM_BOT_TOKEN:
         admin_bot = Bot(token=ADMIN_BOT_TOKEN)
-        dp_admin = Dispatcher()
-        dp_admin.include_router(build_admin_router(is_dedicated=True))
-        await admin_bot.delete_webhook(drop_pending_updates=True)
-        print("[adminBot] Starting dedicated Admin Bot polling...")
-        tasks.append(asyncio.create_task(dp_admin.start_polling(admin_bot)))
+        if not disable_polling:
+            dp_admin = Dispatcher()
+            dp_admin.include_router(build_admin_router(is_dedicated=True))
+            tasks.append(asyncio.create_task(run_polling_safely("adminBot", dp_admin, admin_bot)))
+        else:
+            print("[adminBot] Polling disabled via DISABLE_POLLING=true.")
 
     try:
         await asyncio.gather(*tasks)
@@ -2690,6 +3032,7 @@ async def main() -> None:
             await user_bot.session.close()
         if admin_bot is not None:
             await admin_bot.session.close()
+        close_mongo()
 
 
 if __name__ == "__main__":

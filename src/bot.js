@@ -15,8 +15,8 @@ const {
   notifyAdminsTopupRequest,
 } = require('./notify');
 
-const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const ADMIN_TOKEN = process.env.ADMIN_BOT_TOKEN;
+const TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+const ADMIN_TOKEN = String(process.env.ADMIN_BOT_TOKEN || '').trim();
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 const USERNAME_RE = /^[A-Za-z][A-Za-z0-9_]{4,31}$/;

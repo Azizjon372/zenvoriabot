@@ -603,8 +603,8 @@ function attachAdminHandlers(bot, { isDedicated = false } = {}) {
 }
 
 function createAdminBot() {
-  const adminToken = process.env.ADMIN_BOT_TOKEN;
-  const userToken = process.env.TELEGRAM_BOT_TOKEN;
+  const adminToken = String(process.env.ADMIN_BOT_TOKEN || '').trim();
+  const userToken = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
 
   if (!adminToken || adminToken === userToken) {
     const stub = {

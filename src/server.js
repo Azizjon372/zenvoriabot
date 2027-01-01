@@ -131,6 +131,9 @@ api.get('/health', (req, res) => res.json({
   hasYupayKey: !!process.env.YUPAY_API_KEY,
   hasBotToken: !!process.env.TELEGRAM_BOT_TOKEN,
   hasAdminBotToken: !!process.env.ADMIN_BOT_TOKEN,
+  hasMongoUri: !!process.env.MONGODB_URI,
+  mongoConnected: db.isMongoConnected(),
+  mongoError: db.isMongoConnected() ? null : db.getLastMongoError(),
   publicUrl: process.env.PUBLIC_URL || null,
 }));
 

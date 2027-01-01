@@ -1,6 +1,4 @@
-// In-memory store replacing native better-sqlite3 for AI Studio runtime.
-// Data persists for the lifetime of the server process only.
-console.warn('[AI Studio] Using in-memory database (better-sqlite3 replaced). Data resets on restart.');
+const { MongoClient } = require('mongodb');
 
 const users = new Map(); // telegram_id -> user row
 const orders = []; // order rows (with incrementing id)
@@ -12,107 +10,381 @@ const receiptsById = new Map(); // id -> receipt row
 let nextOrderId = 1;
 let nextReceiptId = 1;
 
+let mongoClient = null;
+let mongoDb = null;
+let mongoReady = false;
+let lastMongoError = null;
+let mongoInitPromise = null;
+
+function sanitizeErrorMsg(err) {
+  return String(err?.message || err || 'unknown')
+    .replace(/mongodb(\+srv)?:\/\/[^\s'"]+/gi, '[URI]')
+    .replace(/:\/\/[^@\s]+@/g, '://[REDACTED]@')
+    .slice(0, 200);
+}
+
+const ORDER_PATCH_ALLOWLIST = new Set([
+  'order_id',
+  'sku_id',
+  'brand_slug',
+  'product_name',
+  'sku_name',
+  'price_usd',
+  'status',
+  'failure_reason',
+  'delivery_json',
+]);
+
+const RECEIPT_PATCH_ALLOWLIST = new Set([
+  'status',
+  'reviewed_by',
+  'reviewed_at',
+  'file_path',
+  'file_id',
+]);
+
 function nowIso() {
   return new Date().toISOString();
 }
 
+function safeStr(val, fallback = null) {
+  if (val === undefined || val === null) return fallback;
+  return String(val);
+}
+
+function safeNum(val, fallback = 0) {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function extractDbName(uri) {
+  try {
+    const cleaned = String(uri || '').trim();
+    const afterProto = cleaned.split('://')[1] || '';
+    const slashIdx = afterProto.indexOf('/');
+    if (slashIdx === -1) return process.env.MONGODB_DB || 'zenvoria';
+    const pathPart = afterProto.slice(slashIdx + 1).split('?')[0].trim();
+    return pathPart || process.env.MONGODB_DB || 'zenvoria';
+  } catch {
+    return process.env.MONGODB_DB || 'zenvoria';
+  }
+}
+
+function stripMongoId(doc) {
+  if (!doc || typeof doc !== 'object') return doc;
+  const { _id, ...rest } = doc;
+  return rest;
+}
+
+function persistAsync(label, fn) {
+  if (!mongoReady || !mongoDb) return;
+  Promise.resolve()
+    .then(fn)
+    .catch((err) => {
+      console.error(`[db] MongoDB write failed (${label}):`, err?.message || err);
+    });
+}
+
+function normalizeMongoUri(raw) {
+  let uri = String(raw || '').trim();
+  if ((uri.startsWith('"') && uri.endsWith('"')) || (uri.startsWith("'") && uri.endsWith("'"))) {
+    uri = uri.slice(1, -1).trim();
+  }
+  return uri;
+}
+
+async function initMongo() {
+  const uri = normalizeMongoUri(process.env.MONGODB_URI);
+  if (!uri) {
+    lastMongoError = 'MONGODB_URI_NOT_SET';
+    console.warn('[db] MONGODB_URI not set — running with in-memory store. Data resets on restart.');
+    return false;
+  }
+  if (!uri.startsWith('mongodb://') && !uri.startsWith('mongodb+srv://')) {
+    lastMongoError = 'INVALID_URI_SCHEME';
+    console.error('[db] MONGODB_URI must start with mongodb:// or mongodb+srv://');
+    return false;
+  }
+  if (mongoReady) return true;
+  if (mongoInitPromise) return mongoInitPromise;
+
+  mongoInitPromise = (async () => {
+  try {
+    mongoClient = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
+    });
+    await mongoClient.connect();
+    await mongoClient.db('admin').command({ ping: 1 });
+    const dbName = extractDbName(uri);
+    mongoDb = mongoClient.db(dbName);
+
+    // Ensure indexes for fast, conflict-free queries
+    await Promise.all([
+      mongoDb.collection('users').createIndex({ telegram_id: 1 }, { unique: true }),
+      mongoDb.collection('orders').createIndex({ merchant_order_id: 1 }, { unique: true }),
+      mongoDb.collection('orders').createIndex({ telegram_user_id: 1, id: -1 }),
+      mongoDb.collection('price_overrides').createIndex({ sku_id: 1 }, { unique: true }),
+      mongoDb.collection('topup_receipts').createIndex({ id: 1 }, { unique: true }),
+      mongoDb.collection('topup_receipts').createIndex({ status: 1, id: -1 }),
+    ]);
+
+    // Hydrate in-memory cache from MongoDB so all existing synchronous reads stay fast
+    const [uDocs, oDocs, pDocs, rDocs] = await Promise.all([
+      mongoDb.collection('users').find({}).toArray(),
+      mongoDb.collection('orders').find({}).sort({ id: 1 }).toArray(),
+      mongoDb.collection('price_overrides').find({}).toArray(),
+      mongoDb.collection('topup_receipts').find({}).sort({ id: 1 }).toArray(),
+    ]);
+
+    users.clear();
+    for (const d of uDocs) {
+      const row = stripMongoId(d);
+      row.telegram_id = safeNum(row.telegram_id);
+      row.balance_usd = safeNum(row.balance_usd);
+      row.lang = safeStr(row.lang, 'uz');
+      users.set(row.telegram_id, row);
+    }
+
+    orders.length = 0;
+    ordersByMerchantId.clear();
+    let maxOrderId = 0;
+    for (const d of oDocs) {
+      const row = stripMongoId(d);
+      row.id = safeNum(row.id);
+      if (row.id > maxOrderId) maxOrderId = row.id;
+      orders.push(row);
+      if (row.merchant_order_id) ordersByMerchantId.set(String(row.merchant_order_id), row);
+    }
+    nextOrderId = maxOrderId + 1;
+
+    priceOverrides.clear();
+    for (const d of pDocs) {
+      const row = stripMongoId(d);
+      if (row.sku_id) priceOverrides.set(String(row.sku_id), row);
+    }
+
+    topupReceipts.length = 0;
+    receiptsById.clear();
+    let maxReceiptId = 0;
+    for (const d of rDocs) {
+      const row = stripMongoId(d);
+      row.id = safeNum(row.id);
+      if (row.id > maxReceiptId) maxReceiptId = row.id;
+      topupReceipts.push(row);
+      receiptsById.set(row.id, row);
+    }
+    nextReceiptId = maxReceiptId + 1;
+
+    mongoReady = true;
+    lastMongoError = null;
+    console.log(
+      `[db] Connected to MongoDB (${dbName}) — loaded ${users.size} users, ${orders.length} orders, ${topupReceipts.length} receipts, ${priceOverrides.size} price overrides.`
+    );
+    return true;
+  } catch (err) {
+    const rawMsg = sanitizeErrorMsg(err);
+    const code = err?.code ? ` (${err.code})` : '';
+    const name = err?.name || 'Error';
+    if (/alert number 80|tlsv1 alert internal error/i.test(rawMsg)) {
+      lastMongoError = 'IP_NOT_WHITELISTED';
+      console.error('[db] MongoDB Atlas rejected the TLS handshake (SSL alert 80). Add 0.0.0.0/0 in MongoDB Atlas → Network Access → IP Access List.');
+    } else if (/auth(entication)? failed|bad auth/i.test(rawMsg)) {
+      lastMongoError = 'AUTH_FAILED';
+      console.error('[db] MongoDB authentication failed. Check username and password in MONGODB_URI.');
+    } else {
+      lastMongoError = `${name}${code}`;
+      console.error('[db] MongoDB connection failed — falling back to in-memory store:', `${name}${code}: ${rawMsg}`);
+    }
+    try { await mongoClient?.close(); } catch {}
+    mongoClient = null;
+    mongoDb = null;
+    mongoReady = false;
+    return false;
+  } finally {
+    mongoInitPromise = null;
+  }
+  })();
+  return mongoInitPromise;
+}
+
+async function closeMongo() {
+  if (mongoClient) {
+    try { await mongoClient.close(); } catch {}
+    mongoClient = null;
+    mongoDb = null;
+    mongoReady = false;
+  }
+}
+
+function isMongoConnected() {
+  return mongoReady;
+}
+
+function getLastMongoError() {
+  return lastMongoError;
+}
+
 module.exports = {
+  initMongo,
+  closeMongo,
+  isMongoConnected,
+  getLastMongoError,
   upsertUser(u) {
-    const id = Number(u.id);
+    const id = safeNum(u?.id);
+    if (!id) return null;
+    const username = u.username != null ? safeStr(u.username) : null;
+    const first_name = u.first_name != null ? safeStr(u.first_name) : null;
+    const last_name = u.last_name != null ? safeStr(u.last_name) : null;
+    const lang = u.lang != null ? safeStr(u.lang, 'uz') : null;
     const existing = users.get(id);
     if (existing) {
-      existing.username = u.username ?? existing.username ?? null;
-      existing.first_name = u.first_name ?? existing.first_name ?? null;
-      existing.last_name = u.last_name ?? existing.last_name ?? null;
-      if (u.lang) existing.lang = u.lang;
+      if (username !== null) existing.username = username;
+      if (first_name !== null) existing.first_name = first_name;
+      if (last_name !== null) existing.last_name = last_name;
+      if (lang) existing.lang = lang;
+      const patch = {};
+      if (username !== null) patch.username = username;
+      if (first_name !== null) patch.first_name = first_name;
+      if (last_name !== null) patch.last_name = last_name;
+      if (lang) patch.lang = lang;
+      persistAsync('upsertUser:update', () =>
+        mongoDb.collection('users').updateOne(
+          { telegram_id: id },
+          {
+            $set: patch,
+            $setOnInsert: { balance_usd: 0, created_at: existing.created_at || nowIso() },
+          },
+          { upsert: true }
+        )
+      );
       return existing;
     }
     const row = {
       telegram_id: id,
-      username: u.username || null,
-      first_name: u.first_name || null,
-      last_name: u.last_name || null,
+      username,
+      first_name,
+      last_name,
       balance_usd: 0,
-      lang: u.lang || 'uz',
+      lang: lang || 'uz',
       created_at: nowIso(),
     };
     users.set(id, row);
+    persistAsync('upsertUser:insert', () =>
+      mongoDb.collection('users').updateOne(
+        { telegram_id: id },
+        {
+          $set: { username, first_name, last_name, lang: row.lang },
+          $setOnInsert: { balance_usd: 0, created_at: row.created_at },
+        },
+        { upsert: true }
+      )
+    );
     return row;
   },
   getUserLang(id) {
-    const u = users.get(Number(id));
+    const u = users.get(safeNum(id));
     return (u && u.lang) || 'uz';
   },
   setUserLang(id, lang) {
-    const key = Number(id);
+    const key = safeNum(id);
+    const code = safeStr(lang, 'uz');
     const u = users.get(key);
     if (u) {
-      u.lang = lang;
-      return lang;
+      u.lang = code;
+    } else {
+      users.set(key, {
+        telegram_id: key,
+        username: null,
+        first_name: null,
+        last_name: null,
+        balance_usd: 0,
+        lang: code,
+        created_at: nowIso(),
+      });
     }
-    users.set(key, {
-      telegram_id: key,
-      username: null,
-      first_name: null,
-      last_name: null,
-      balance_usd: 0,
-      lang,
-      created_at: nowIso(),
-    });
-    return lang;
+    persistAsync('setUserLang', () =>
+      mongoDb.collection('users').updateOne(
+        { telegram_id: key },
+        {
+          $set: { lang: code },
+          $setOnInsert: { username: null, first_name: null, last_name: null, balance_usd: 0, created_at: nowIso() },
+        },
+        { upsert: true }
+      )
+    );
+    return code;
   },
   saveOrder(o) {
     const ts = nowIso();
     const row = {
       id: nextOrderId++,
-      telegram_user_id: Number(o.telegram_user_id),
-      merchant_order_id: o.merchant_order_id,
-      order_id: o.order_id || null,
-      sku_id: o.sku_id,
-      brand_slug: o.brand_slug || null,
-      product_name: o.product_name || null,
-      sku_name: o.sku_name || null,
-      price_usd: o.price_usd == null ? null : String(o.price_usd),
-      status: o.status || 'paid',
-      failure_reason: o.failure_reason || null,
-      delivery_json: o.delivery_json || null,
+      telegram_user_id: safeNum(o.telegram_user_id),
+      merchant_order_id: safeStr(o.merchant_order_id, ''),
+      order_id: safeStr(o.order_id),
+      sku_id: safeStr(o.sku_id, ''),
+      brand_slug: safeStr(o.brand_slug),
+      product_name: safeStr(o.product_name),
+      sku_name: safeStr(o.sku_name),
+      price_usd: o.price_usd == null ? null : safeStr(o.price_usd),
+      status: safeStr(o.status, 'paid'),
+      failure_reason: safeStr(o.failure_reason),
+      delivery_json: safeStr(o.delivery_json),
       created_at: ts,
       updated_at: ts,
     };
     orders.push(row);
     ordersByMerchantId.set(row.merchant_order_id, row);
+    persistAsync('saveOrder', () =>
+      mongoDb.collection('orders').updateOne(
+        { merchant_order_id: row.merchant_order_id },
+        { $set: { ...row } },
+        { upsert: true }
+      )
+    );
     return row;
   },
   updateOrder(merchant_order_id, patch) {
-    const row = ordersByMerchantId.get(merchant_order_id);
-    if (!row) return;
+    const mid = safeStr(merchant_order_id, '');
+    const row = ordersByMerchantId.get(mid);
+    if (!row || !patch || typeof patch !== 'object') return;
+    const safePatch = {};
     for (const [k, v] of Object.entries(patch)) {
-      if (k !== 'id' && k !== 'merchant_order_id') {
-        row[k] = v;
+      if (ORDER_PATCH_ALLOWLIST.has(k)) {
+        safePatch[k] = v === undefined ? null : v;
+        row[k] = safePatch[k];
       }
     }
-    row.updated_at = nowIso();
+    const ts = nowIso();
+    row.updated_at = ts;
+    safePatch.updated_at = ts;
+    persistAsync('updateOrder', () =>
+      mongoDb.collection('orders').updateOne({ merchant_order_id: mid }, { $set: safePatch })
+    );
   },
   getOrdersByUser(tid, limit = 50) {
-    const id = Number(tid);
+    const id = safeNum(tid);
+    const lim = Math.max(1, Math.min(200, safeNum(limit, 50)));
     return orders
       .filter((o) => o.telegram_user_id === id)
-      .slice(-limit)
+      .slice(-lim)
       .reverse();
   },
   getAllOrders(limit = 100) {
-    return orders.slice(-limit).reverse();
+    const lim = Math.max(1, Math.min(500, safeNum(limit, 100)));
+    return orders.slice(-lim).reverse();
   },
   getOrderByMerchantId(mid) {
-    return ordersByMerchantId.get(mid) || undefined;
+    return ordersByMerchantId.get(safeStr(mid, '')) || undefined;
   },
   getAllUsers(limit = 100) {
+    const lim = Math.max(1, Math.min(10000, safeNum(limit, 100)));
     return Array.from(users.values())
       .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
-      .slice(0, limit);
+      .slice(0, lim);
   },
   getUser(id) {
-    return users.get(Number(id));
+    return users.get(safeNum(id));
   },
   countUsers() {
     return users.size;
@@ -143,81 +415,121 @@ module.exports = {
     return this.getAllUsers(limit);
   },
   getUserBalance(id) {
-    const u = users.get(Number(id));
-    return u ? Number(u.balance_usd || 0) : 0;
+    const u = users.get(safeNum(id));
+    return u ? safeNum(u.balance_usd) : 0;
   },
   addUserBalance(id, amount) {
-    const key = Number(id);
-    const delta = Number(amount);
+    const key = safeNum(id);
+    const delta = safeNum(amount);
     const u = users.get(key);
+    let nextBal;
     if (u) {
-      u.balance_usd = Number((Number(u.balance_usd || 0) + delta).toFixed(6));
-      return u.balance_usd;
+      nextBal = Number((safeNum(u.balance_usd) + delta).toFixed(6));
+      u.balance_usd = nextBal;
+    } else {
+      nextBal = Number(delta.toFixed(6));
+      users.set(key, {
+        telegram_id: key,
+        username: null,
+        first_name: null,
+        last_name: null,
+        balance_usd: nextBal,
+        lang: 'uz',
+        created_at: nowIso(),
+      });
     }
-    users.set(key, {
-      telegram_id: key,
-      username: null,
-      first_name: null,
-      last_name: null,
-      balance_usd: Number(delta.toFixed(6)),
-      lang: 'uz',
-      created_at: nowIso(),
-    });
-    return Number(delta.toFixed(6));
+    persistAsync('addUserBalance', () =>
+      mongoDb.collection('users').updateOne(
+        { telegram_id: key },
+        {
+          $inc: { balance_usd: delta },
+          $setOnInsert: { username: null, first_name: null, last_name: null, lang: 'uz', created_at: nowIso() },
+        },
+        { upsert: true }
+      )
+    );
+    return nextBal;
   },
   setUserBalance(id, amount) {
-    const key = Number(id);
-    const val = Number(amount);
+    const key = safeNum(id);
+    const val = Number(safeNum(amount).toFixed(6));
     const u = users.get(key);
     if (u) {
       u.balance_usd = val;
-      return u.balance_usd;
+    } else {
+      users.set(key, {
+        telegram_id: key,
+        username: null,
+        first_name: null,
+        last_name: null,
+        balance_usd: val,
+        lang: 'uz',
+        created_at: nowIso(),
+      });
     }
-    users.set(key, {
-      telegram_id: key,
-      username: null,
-      first_name: null,
-      last_name: null,
-      balance_usd: val,
-      lang: 'uz',
-      created_at: nowIso(),
-    });
+    persistAsync('setUserBalance', () =>
+      mongoDb.collection('users').updateOne(
+        { telegram_id: key },
+        {
+          $set: { balance_usd: val },
+          $setOnInsert: { username: null, first_name: null, last_name: null, lang: 'uz', created_at: nowIso() },
+        },
+        { upsert: true }
+      )
+    );
     return val;
   },
   saveTopupReceipt(r) {
     const row = {
       id: nextReceiptId++,
-      telegram_user_id: Number(r.telegram_user_id),
-      user_name: r.user_name || '',
-      amount_uzs: Number(r.amount_uzs) || 0,
-      amount_usd: Number(r.amount_usd) || 0,
-      file_path: r.file_path || null,
-      file_id: r.file_id || null,
-      status: r.status || 'pending',
+      telegram_user_id: safeNum(r.telegram_user_id),
+      user_name: safeStr(r.user_name, ''),
+      amount_uzs: safeNum(r.amount_uzs),
+      amount_usd: safeNum(r.amount_usd),
+      file_path: safeStr(r.file_path),
+      file_id: safeStr(r.file_id),
+      status: safeStr(r.status, 'pending'),
       reviewed_by: null,
       reviewed_at: null,
       created_at: nowIso(),
     };
     topupReceipts.push(row);
     receiptsById.set(row.id, row);
+    persistAsync('saveTopupReceipt', () =>
+      mongoDb.collection('topup_receipts').updateOne(
+        { id: row.id },
+        { $set: { ...row } },
+        { upsert: true }
+      )
+    );
     return row;
   },
   getTopupReceipt(id) {
-    return receiptsById.get(Number(id)) || null;
+    return receiptsById.get(safeNum(id)) || null;
   },
   updateTopupReceipt(id, patch) {
-    const row = receiptsById.get(Number(id));
-    if (!row) return null;
+    const rid = safeNum(id);
+    const row = receiptsById.get(rid);
+    if (!row || !patch || typeof patch !== 'object') return null;
+    const safePatch = {};
     for (const [k, v] of Object.entries(patch)) {
-      if (k !== 'id') row[k] = v;
+      if (RECEIPT_PATCH_ALLOWLIST.has(k)) {
+        safePatch[k] = v === undefined ? null : v;
+        row[k] = safePatch[k];
+      }
     }
+    persistAsync('updateTopupReceipt', () =>
+      mongoDb.collection('topup_receipts').updateOne({ id: rid }, { $set: safePatch })
+    );
     return row;
   },
   getTopupReceipts(limit = 50) {
-    return topupReceipts.slice(-limit).reverse();
+    const lim = Math.max(1, Math.min(200, safeNum(limit, 50)));
+    return topupReceipts.slice(-lim).reverse();
   },
   getPendingReceipts(limit = 20) {
-    return topupReceipts.filter((r) => r.status === 'pending').slice(-limit).reverse();
+    const lim = Math.max(1, Math.min(100, safeNum(limit, 20)));
+    return topupReceipts.filter((r) => r.status === 'pending').slice(-lim).reverse();
   },
   countPendingReceipts() {
     let c = 0;
@@ -228,7 +540,7 @@ module.exports = {
     return Array.from(priceOverrides.values());
   },
   getPriceOverride(sku_id) {
-    return priceOverrides.get(sku_id) || null;
+    return priceOverrides.get(safeStr(sku_id, '')) || null;
   },
   getPriceOverridesMap() {
     const m = {};
@@ -238,14 +550,29 @@ module.exports = {
     return m;
   },
   setPriceOverride(sku_id, price_usd, unit_price_usd) {
-    priceOverrides.set(sku_id, {
-      sku_id,
-      price_usd: price_usd == null ? null : String(price_usd),
-      unit_price_usd: unit_price_usd == null ? null : String(unit_price_usd),
+    const sid = safeStr(sku_id, '');
+    if (!sid) return;
+    const row = {
+      sku_id: sid,
+      price_usd: price_usd == null ? null : safeStr(price_usd),
+      unit_price_usd: unit_price_usd == null ? null : safeStr(unit_price_usd),
       updated_at: nowIso(),
-    });
+    };
+    priceOverrides.set(sid, row);
+    persistAsync('setPriceOverride', () =>
+      mongoDb.collection('price_overrides').updateOne(
+        { sku_id: sid },
+        { $set: { ...row } },
+        { upsert: true }
+      )
+    );
   },
   deletePriceOverride(sku_id) {
-    priceOverrides.delete(sku_id);
+    const sid = safeStr(sku_id, '');
+    if (!sid) return;
+    priceOverrides.delete(sid);
+    persistAsync('deletePriceOverride', () =>
+      mongoDb.collection('price_overrides').deleteOne({ sku_id: sid })
+    );
   },
 };
