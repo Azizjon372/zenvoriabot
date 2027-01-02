@@ -81,6 +81,10 @@ const I18N = {
     val_verified_label: "Tasdiqlangan akkaunt",
     val_id_label: "ID",
     val_server_label: "Server",
+    val_region_label: "Region",
+    val_other_region: "Boshqa regiondan topildi",
+    val_switch_region: "Shu regionga o'tish",
+    val_checked_regions: "ta region tekshirildi",
     val_invalid: "Topilmadi / noto'g'ri",
     val_error: "Tekshirib bo'lmadi (qayta urinib ko'ring)",
     val_unsupported: "Bu o'yin uchun ID tekshiruvi yo'q",
@@ -299,6 +303,10 @@ const I18N = {
     val_verified_label: "Аккаунт подтверждён",
     val_id_label: "ID",
     val_server_label: "Сервер",
+    val_region_label: "Регион",
+    val_other_region: "Найдено в другом регионе",
+    val_switch_region: "Перейти в этот регион",
+    val_checked_regions: "регионов проверено",
     val_invalid: "Не найден / неверно",
     val_error: "Не удалось проверить (попробуйте снова)",
     val_unsupported: "Проверка ID недоступна для этой игры",
@@ -517,6 +525,10 @@ const I18N = {
     val_verified_label: "Account verified",
     val_id_label: "ID",
     val_server_label: "Server",
+    val_region_label: "Region",
+    val_other_region: "Found in another region",
+    val_switch_region: "Switch to this region",
+    val_checked_regions: "regions checked",
     val_invalid: "Invalid / not found",
     val_error: "Could not check (retry or order anyway)",
     val_unsupported: "This game has no ID check",
@@ -1866,36 +1878,46 @@ function openOrder(brand, product, sku) {
           if (fd.steam_login) metaParts.push(`Steam: ${fd.steam_login}`);
           if (fd.player_id) metaParts.push(`${t('val_id_label')}: ${fd.player_id}`);
           if (fd.server_id) metaParts.push(`${t('val_server_label')}: ${fd.server_id}`);
+          if (r.matched_region) metaParts.push(`${t('val_region_label')}: ${String(r.matched_region).toUpperCase()}`);
+          else if (r.from_other_region && r.matched_brand_name) metaParts.push(String(r.matched_brand_name));
           if (r.extra && !metaParts.includes(String(r.extra))) metaParts.push(String(r.extra));
           const metaText = metaParts.join(' · ') || brand.name;
+          const kickerText = r.from_other_region ? `${t('val_other_region')} (${r.matched_brand_name || r.matched_region || r.matched_brand})` : t('val_verified_label');
+          const switchBtn = (r.from_other_region && r.matched_brand)
+            ? `<button type="button" class="btn btn-secondary" style="margin-top:8px;padding:8px 12px;font-size:12px" onclick="closeModal();openBrand('${esc(r.matched_brand)}')">${esc(t('val_switch_region'))} →</button>`
+            : '';
           box.innerHTML = `
-            <div class="val-card" role="status" aria-live="polite">
+            <div class="val-card" role="status" aria-live="polite" style="flex-wrap:wrap">
               <div class="val-avatar-wrap" aria-hidden="true">
                 <div class="val-avatar">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5.5 12.5L9.8 16.8L18.5 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
               </div>
               <div class="val-info">
-                <div class="val-kicker"><span class="val-kicker-dot"></span>${esc(t('val_verified_label'))}</div>
+                <div class="val-kicker"><span class="val-kicker-dot"></span>${esc(kickerText)}</div>
                 <div class="val-name">${esc(displayName)}</div>
                 <div class="val-meta">${esc(metaText)}</div>
+                ${switchBtn}
               </div>
             </div>`;
         } else if (r.status === 'invalid') {
           const reason = r.reason ? ` (${esc(r.reason)})` : '';
+          const regNote = Array.isArray(r.searched_regions) && r.searched_regions.length > 1
+            ? `<div style="font-size:11px;opacity:.8;margin-top:2px">${r.searched_regions.length} ${esc(t('val_checked_regions'))}</div>`
+            : '';
           box.innerHTML = `
             <div class="validate-result invalid" role="alert">
               <div class="val-status-icon" aria-hidden="true">
                 <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M6 6L14 14M14 6L6 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
               </div>
-              <div><b>${esc(t('val_invalid'))}</b>${reason}</div>
+              <div><b>${esc(t('val_invalid'))}</b>${reason}${regNote}</div>
             </div>`;
         } else {
           const cls = r.status || 'error';
           const msg = r.status === 'unsupported' ? t('val_unsupported') : t('val_error');
           box.innerHTML = `<div class="validate-result ${esc(cls)}">${esc(msg)}</div>`;
         }
-        if (r.suggested_brands?.length) box.innerHTML += `<div class="validate-result error">${esc(t('val_try'))} ${r.suggested_brands.map(esc).join(', ')}</div>`;
+        if (r.suggested_brands?.length && r.status !== 'valid') box.innerHTML += `<div class="validate-result error">${esc(t('val_try'))} ${r.suggested_brands.map(esc).join(', ')}</div>`;
       } catch (e) { toast(e.message); }
       finally { btnValidate.disabled = false; btnValidate.textContent = t('check_id'); }
     });

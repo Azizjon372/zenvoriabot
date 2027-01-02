@@ -295,6 +295,79 @@ api.get('/brand/:slug', async (req, res) => {
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
 
+const SKIP_VALIDATE_RE = /(voucher|diamond-pins|-pins?$|gift-card|riot-access|-shells|coins-steam|-adventure|-code$)/i;
+const REGION_SUFFIX_RE = /-(cis|eu|ru|us|br|bd|id|latam|mena|my-sg|mysg|my|sg|ph|th|tw|vn|tr|uk|ua|by|kz|ca|au|nz|sa|ae|bh|kw|qa|jp|kr|hk|in|mx|ar|cl|co|cr|pe|uy|za|pl|fr|at|ch|dk|no|se|kh|global|asia|sea|americas|max|uc|tokens|special|exclusive)$/i;
+const CURATED_GAME_FAMILIES = [
+  ['free-fire', 'garena-free-fire'],
+  ['pubg-mobile'],
+  ['mobile-legends'],
+  ['call-of-duty-mobile', 'codm-garena'],
+  ['delta-force', 'garena-deltaforce', 'garena-delta-force'],
+  ['blood-strike'],
+  ['honkai-impact-3rd'],
+  ['honkai-star-rail'],
+  ['arena-of-valor'],
+  ['zenless-zone-zero'],
+  ['garena-undawn'],
+  ['eafc-mobile'],
+  ['tft-mobile'],
+  ['bleach-soul-resonance'],
+];
+
+function stripRegionSuffixes(slug) {
+  let s = String(slug || '').toLowerCase();
+  for (let i = 0; i < 3; i++) {
+    const next = s.replace(REGION_SUFFIX_RE, '');
+    if (next === s) break;
+    s = next;
+  }
+  return s;
+}
+
+function getSiblingRegionBrands(brands, primarySlug) {
+  const pSlug = String(primarySlug || '').toLowerCase();
+  if (!pSlug || SKIP_VALIDATE_RE.test(pSlug)) return [];
+  const pBase = stripRegionSuffixes(pSlug);
+  const familyPrefixes = CURATED_GAME_FAMILIES.find((fam) =>
+    fam.some((prefix) => pSlug === prefix || pSlug.startsWith(prefix + '-'))
+  );
+
+  const candidates = [];
+  const seen = new Set([pSlug]);
+  for (const b of brands || []) {
+    const slug = String(b.slug || '').toLowerCase();
+    if (!slug || seen.has(slug) || SKIP_VALIDATE_RE.test(slug)) continue;
+    let matches = false;
+    if (familyPrefixes) {
+      matches = familyPrefixes.some((prefix) => slug === prefix || slug.startsWith(prefix + '-'));
+    } else if (pBase.length >= 4) {
+      matches = stripRegionSuffixes(slug) === pBase;
+    }
+    if (!matches) continue;
+    seen.add(slug);
+    candidates.push({ slug: b.slug, name: b.name || b.slug, region: b.region || null });
+  }
+  return candidates;
+}
+
+async function runWithConcurrency(items, limit, worker) {
+  let found = null;
+  let nextIdx = 0;
+  const count = Math.min(limit, items.length);
+  const runners = Array.from({ length: count }, async () => {
+    while (!found && nextIdx < items.length) {
+      const idx = nextIdx++;
+      const res = await worker(items[idx]);
+      if (res) {
+        found = res;
+        return;
+      }
+    }
+  });
+  await Promise.all(runners);
+  return found;
+}
+
 api.post('/validate', async (req, res) => {
   try {
     const { brand, player_id, server_id, zone_id, username, steam_login, account_id, user_id, login, uid } = req.body || {};
@@ -312,12 +385,87 @@ api.post('/validate', async (req, res) => {
     if (!resolvedPlayerId) {
       return res.status(400).json({ error: 'ID yoki login kiriting' });
     }
-    const body = { brand, player_id: resolvedPlayerId };
+    const baseBody = { player_id: resolvedPlayerId };
     const srv = server_id || zone_id;
-    if (srv) body.server_id = String(srv).trim();
-    if (username) body.username = String(username).trim();
-    const r = await yupay.validatePlayer(body);
-    res.json(r);
+    if (srv) baseBody.server_id = String(srv).trim();
+    if (username) baseBody.username = String(username).trim();
+
+    let catalogBrands = [];
+    try {
+      const cat = await getCatalog();
+      catalogBrands = cat?.brands || [];
+    } catch {}
+    const brandBySlug = new Map(catalogBrands.map((b) => [String(b.slug || '').toLowerCase(), b]));
+    const primaryMeta = brandBySlug.get(brand.toLowerCase()) || { slug: brand, name: brand, region: null };
+
+    // 1. Check the selected brand/region first (fast path)
+    let primaryRes = null;
+    try {
+      primaryRes = await yupay.validatePlayer({ brand, ...baseBody });
+    } catch (e) {
+      primaryRes = { status: 'error', reason: e.message };
+    }
+    if (primaryRes && primaryRes.status === 'valid') {
+      return res.json({
+        ...primaryRes,
+        matched_brand: primaryMeta.slug,
+        matched_brand_name: primaryMeta.name || primaryMeta.slug,
+        matched_region: primaryMeta.region || null,
+        from_other_region: false,
+      });
+    }
+
+    // 2. Fallback: search suggested_brands + ALL sibling regions for this game family
+    const siblings = getSiblingRegionBrands(catalogBrands, brand);
+    const suggested = Array.isArray(primaryRes?.suggested_brands) ? primaryRes.suggested_brands : [];
+    const queue = [];
+    const seenSlugs = new Set([brand.toLowerCase()]);
+
+    for (const sg of suggested) {
+      const s = String(sg || '').toLowerCase();
+      if (!s || seenSlugs.has(s) || SKIP_VALIDATE_RE.test(s)) continue;
+      seenSlugs.add(s);
+      const m = brandBySlug.get(s);
+      queue.push({ slug: m?.slug || sg, name: m?.name || sg, region: m?.region || null });
+    }
+    for (const sb of siblings) {
+      const s = String(sb.slug || '').toLowerCase();
+      if (seenSlugs.has(s)) continue;
+      seenSlugs.add(s);
+      queue.push(sb);
+    }
+
+    const candidates = queue.slice(0, 20);
+    const searchedRegions = [primaryMeta.region || primaryMeta.slug];
+    for (const c of candidates) {
+      const label = c.region || c.slug;
+      if (!searchedRegions.includes(label)) searchedRegions.push(label);
+    }
+
+    if (candidates.length > 0) {
+      const match = await runWithConcurrency(candidates, 5, async (cand) => {
+        try {
+          const cr = await yupay.validatePlayer({ brand: cand.slug, ...baseBody });
+          if (cr && cr.status === 'valid') {
+            return {
+              ...cr,
+              matched_brand: cand.slug,
+              matched_brand_name: cand.name || cand.slug,
+              matched_region: cand.region || null,
+              from_other_region: true,
+              searched_regions: searchedRegions,
+            };
+          }
+        } catch {}
+        return null;
+      });
+      if (match) return res.json(match);
+    }
+
+    res.json({
+      ...(primaryRes || { status: 'invalid', name: null }),
+      searched_regions: searchedRegions,
+    });
   } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
 });
 
