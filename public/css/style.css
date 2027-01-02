@@ -680,4 +680,96 @@ body.snow-off .snow-layer{opacity:0;visibility:hidden}
 @keyframes splashBlink{0%,100%{opacity:.5;transform:scale(.95)}50%{opacity:1;transform:scale(1.1)}}
 @keyframes splashScan{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 
+/* ---------- Top Donaterlar (1..100) & Mijozlar Fikri ---------- */
+.z-lb-card,.z-rev-card{
+  background:linear-gradient(160deg,rgba(20,23,46,.88),rgba(12,14,29,.92));
+  border:1px solid rgba(139,108,255,.22);
+  border-radius:18px;padding:12px;
+  box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.z-lb-list{display:flex;flex-direction:column;gap:8px}
+.z-lb-row{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:13px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);
+  transition:transform .16s ease,border-color .16s ease;
+}
+.z-lb-row.rank-1{
+  background:linear-gradient(135deg,rgba(250,204,21,.16),rgba(245,158,11,.06) 55%,rgba(20,23,46,.6));
+  border-color:rgba(250,204,21,.42);
+}
+.z-lb-row.rank-2{
+  background:linear-gradient(135deg,rgba(203,213,225,.15),rgba(148,163,184,.05) 55%,rgba(20,23,46,.6));
+  border-color:rgba(203,213,225,.35);
+}
+.z-lb-row.rank-3{
+  background:linear-gradient(135deg,rgba(251,146,60,.15),rgba(180,83,9,.06) 55%,rgba(20,23,46,.6));
+  border-color:rgba(251,146,60,.36);
+}
+.z-lb-rank{
+  width:30px;height:30px;flex:0 0 30px;border-radius:10px;
+  display:grid;place-items:center;font-size:12px;font-weight:800;
+  background:rgba(139,92,246,.16);color:#c4b5fd;font-variant-numeric:tabular-nums;
+}
+.z-lb-row.rank-1 .z-lb-rank{background:linear-gradient(135deg,#facc15,#f59e0b);color:#1f1500;box-shadow:0 0 14px rgba(250,204,21,.4)}
+.z-lb-row.rank-2 .z-lb-rank{background:linear-gradient(135deg,#e2e8f0,#94a3b8);color:#0f172a}
+.z-lb-row.rank-3 .z-lb-rank{background:linear-gradient(135deg,#fdba74,#c2410c);color:#fff}
+.z-lb-avatar{
+  width:32px;height:32px;flex:0 0 32px;border-radius:50%;
+  display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;
+  background:linear-gradient(135deg,rgba(139,92,246,.55),rgba(34,211,238,.45));
+  border:1px solid rgba(255,255,255,.16);text-transform:uppercase;
+}
+.z-lb-info{flex:1;min-width:0}
+.z-lb-name{font-size:13px;font-weight:700;color:#f5f6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.z-lb-meta{font-size:11px;color:#98a0c7;margin-top:1px}
+.z-lb-amt{font-size:12.5px;font-weight:800;color:#67e8f9;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.z-lb-row.rank-1 .z-lb-amt{color:#fde047}
+.z-lb-modal-list{display:flex;flex-direction:column;gap:7px;max-height:58vh;overflow-y:auto;padding-right:2px}
+.z-lb-foot-btn{
+  width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;cursor:pointer;
+  background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.32);
+  color:#ddd6fe;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.z-lb-foot-btn:active{transform:scale(.98)}
+.z-lb-empty{text-align:center;padding:18px 10px;color:#9aa1c2;font-size:12.5px}
+
+.z-rev-list{display:flex;flex-direction:column;gap:9px}
+.z-rev-item{
+  padding:11px 12px;border-radius:14px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);
+}
+.z-rev-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.z-rev-meta{flex:1;min-width:0}
+.z-rev-name-row{display:flex;align-items:center;gap:6px}
+.z-rev-name{font-size:13px;font-weight:700;color:#f5f6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.z-rev-src{
+  font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:6px;
+  background:rgba(34,211,238,.14);color:#67e8f9;border:1px solid rgba(34,211,238,.25);flex-shrink:0;
+}
+.z-rev-date{font-size:10.5px;color:#8e96ba;margin-top:1px}
+.z-rev-stars{display:inline-flex;align-items:center;gap:2px;color:#facc15;flex-shrink:0}
+.z-rev-stars .dim{color:rgba(255,255,255,.18)}
+.z-rev-text{font-size:12.8px;line-height:1.45;color:#dbe0f7;word-break:break-word}
+.z-rev-del{
+  background:rgba(255,115,115,.12);color:#ff8f8f;border:1px solid rgba(255,115,115,.25);
+  border-radius:8px;padding:3px 7px;font-size:11px;font-weight:700;cursor:pointer;margin-left:4px;
+}
+.z-rev-cta-row{display:flex;gap:8px;margin-top:10px}
+.z-star-picker{display:flex;gap:8px;justify-content:center;margin:8px 0 14px}
+.z-star-btn{
+  width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.04);color:rgba(255,255,255,.28);cursor:pointer;
+  display:grid;place-items:center;transition:all .15s ease;
+}
+.z-star-btn.active{background:rgba(250,204,21,.16);border-color:rgba(250,204,21,.5);color:#facc15;transform:scale(1.06)}
+.z-rev-textarea{
+  width:100%;min-height:92px;resize:vertical;border-radius:13px;padding:11px 12px;
+  background:rgba(10,12,24,.7);border:1px solid rgba(139,108,255,.28);color:#f5f6ff;
+  font-size:13.5px;font-family:inherit;outline:none;
+}
+.z-rev-textarea:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.12)}
+.z-order-btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.z-sec-ico-gold{color:#facc15}
+.z-sec-ico-cyan{color:#22d3ee}
+
 @media (prefers-reduced-motion:reduce){.modal-sheet,.snowflake,.validate-result,.val-card,.val-card::after,.val-avatar svg path,.chat-bubble,.splash-sweep,.splash-ring,.splash-bar-fill,.splash-aurora{animation:none}.val-avatar svg path{stroke-dashoffset:0}.navbtn,.navicon,.brand-card,.z-game-card,.z-action-card,.btn,.icon-btn{transition:none}.snow-layer{display:none}}

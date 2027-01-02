@@ -22,6 +22,7 @@ const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
 const USERNAME_RE = /^[A-Za-z][A-Za-z0-9_]{4,31}$/;
 const TOPUP_PRESETS_UZS = [25000, 50000, 100000, 250000];
 const topupSessions = new Map();
+const reviewSessions = new Map();
 
 function getAdminContactUrl() {
   const clean = String(process.env.ADMIN_USERNAME || '').trim().replace(/^@+/, '');
@@ -288,19 +289,101 @@ function buildUserBot() {
     await submitAdminTopupRequest(ctx, amountUzs);
   });
 
+  // ---- Customer Reviews (ONLY after a delivered/completed donate) ----
+  const startReviewFlow = async (ctx, orderId = null) => {
+    if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+      await db.initMongo();
+    }
+    const check = db.canUserReview(ctx.from.id, orderId);
+    const lang = getLang(ctx);
+    if (!check.ok) {
+      const msg = lang === 'ru'
+        ? (check.reason === 'already_reviewed' ? 'Вы уже оставили отзыв для этого заказа.' : 'Чтобы оставить отзыв, сначала должен успешно завершиться хотя бы один донат.')
+        : lang === 'en'
+        ? (check.reason === 'already_reviewed' ? 'You have already reviewed this order.' : 'You can leave a review only after at least one top-up is delivered.')
+        : check.error;
+      return ctx.reply(msg);
+    }
+    topupSessions.delete(ctx.from.id);
+    reviewSessions.set(ctx.from.id, { orderId: check.order_id });
+    const prompt = lang === 'ru'
+      ? '⭐️ Напишите ваш отзыв о сервисе (например: Быстро и надёжно!).\nДля отмены: /cancel'
+      : lang === 'en'
+      ? '⭐️ Please write your review (e.g. Fast and smooth!).\nCancel: /cancel'
+      : "⭐️ Xizmatimiz haqida izohingizni yozib yuboring (masalan: Zo'r, tez tushdi!).\nBekor qilish: /cancel";
+    await ctx.reply(prompt);
+  };
+
+  bot.action(/^leave_review(?::(.+))?$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    const oid = ctx.match[1] || null;
+    await startReviewFlow(ctx, oid);
+  });
+
+  bot.command('izoh', async (ctx) => {
+    await startReviewFlow(ctx, null);
+  });
+  bot.command('review', async (ctx) => {
+    await startReviewFlow(ctx, null);
+  });
+
   bot.command('cancel', async (ctx, next) => {
-    if (topupSessions.has(ctx.from.id)) {
+    if (topupSessions.has(ctx.from.id) || reviewSessions.has(ctx.from.id)) {
       topupSessions.delete(ctx.from.id);
+      reviewSessions.delete(ctx.from.id);
       return ctx.reply(t(getLang(ctx), 'topup_admin_cancelled'));
     }
     return next();
   });
 
   bot.on('text', async (ctx, next) => {
-    const session = topupSessions.get(ctx.from?.id);
-    if (!session || session.mode !== 'admin_topup_amount') return next();
     const txt = (ctx.message.text || '').trim();
     if (txt.startsWith('/')) return next();
+
+    const rSession = reviewSessions.get(ctx.from?.id);
+    if (rSession) {
+      const lang = getLang(ctx);
+      if (txt.length < 2) {
+        return ctx.reply(
+          lang === 'ru' ? 'Напишите минимум 2 символа.' : lang === 'en' ? 'Please write at least 2 characters.' : 'Izoh kamida 2 ta belgi bo\'lsin.'
+        );
+      }
+      if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+        await db.initMongo();
+      }
+      const recheck = db.canUserReview(ctx.from.id, rSession.orderId);
+      if (!recheck.ok) {
+        reviewSessions.delete(ctx.from.id);
+        return ctx.reply(recheck.error);
+      }
+      const userName = `${ctx.from.first_name || ''} ${ctx.from.last_name || ''}`.trim() || ctx.from.username || 'Mijoz';
+      db.upsertUser({
+        id: ctx.from.id,
+        username: ctx.from.username,
+        first_name: ctx.from.first_name,
+        last_name: ctx.from.last_name,
+      });
+      db.saveReview({
+        telegram_user_id: ctx.from.id,
+        user_name: userName,
+        username: ctx.from.username || null,
+        rating: 5,
+        text: txt.slice(0, 500),
+        order_id: recheck.order_id,
+        source: 'bot',
+      });
+      await db.flushWrites();
+      reviewSessions.delete(ctx.from.id);
+      const thanks = lang === 'ru'
+        ? '✅ Спасибо! Ваш отзыв опубликован в разделе «Отзывы клиентов».'
+        : lang === 'en'
+        ? '✅ Thank you! Your review is now live in the Customer Reviews section.'
+        : "✅ Rahmat! Izohingiz Mini ilovadagi «Mijozlar fikri» bo'limida ko'rinadi.";
+      return ctx.reply(thanks, Markup.inlineKeyboard([[miniAppButton(lang)]]));
+    }
+
+    const session = topupSessions.get(ctx.from?.id);
+    if (!session || session.mode !== 'admin_topup_amount') return next();
     const amountUzs = parseTopupAmountUzs(txt);
     if (!amountUzs) {
       return ctx.reply(t(getLang(ctx), 'topup_admin_invalid_amount'));

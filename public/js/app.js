@@ -31,6 +31,11 @@ const ICO = {
   flake: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"/><path d="M12 5.5 9.8 3.6M12 5.5l2.2-1.9M12 18.5l-2.2 1.9M12 18.5l2.2 1.9"/></svg>`,
   chevronLeft: (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
   clock: (s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  trophy: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
+  crown: (s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.5 4L12 5l4.5 6L21 7l-2 11H5L3 7zm2 13h14v2H5v-2z"/></svg>`,
+  star: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`,
+  starFill: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`,
+  edit: (s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
 };
 
 // ---------- i18n (UZ / RU / EN) ----------
@@ -213,6 +218,26 @@ const I18N = {
     promo_removed_toast: "Promokod o'chirildi",
     promo_left: "Qolgan vaqt",
     promo_off: "chegirma",
+    top_donators: "Top donaterlar",
+    donators_all: "Top 100",
+    donators_modal_title: "Top 100 donaterlar",
+    donators_orders: "ta donat",
+    donators_empty: "Hozircha donaterlar yo'q. Birinchi bo'ling!",
+    reviews_title: "Mijozlar fikri",
+    reviews_empty: "Hozircha izohlar yo'q. Birinchi bo'lib fikr qoldiring!",
+    review_write: "Izoh yozish",
+    review_leave_btn: "Izoh qoldirish",
+    review_modal_title: "Fikringizni qoldiring",
+    review_ph: "Xizmatimiz haqida fikringizni yozing (masalan: Zo'r, tez tushdi!)...",
+    review_send: "Yuborish",
+    review_sent: "Rahmat! Izohingiz qo'shildi",
+    review_need_text: "Kamida 2 ta belgi kiriting",
+    review_src_bot: "Bot",
+    review_deleted: "Izoh o'chirildi",
+    review_only_hint: "Donat tushgach, botga xabar va izoh qoldirish tugmasi keladi.",
+    review_locked_title: "Hozircha izoh qoldirib bo'lmaydi",
+    review_go_shop: "Do'konga o'tish",
+    loading: "Yuklanmoqda...",
     steam_login_label: "Steam login (o'yindagi nik / login)",
     steam_login_ph: "Steam loginingizni kiriting",
     steam_profit_note: "Xizmat haqi bilan yakuniy narx",
@@ -411,6 +436,26 @@ const I18N = {
     promo_removed_toast: "Промокод удалён",
     promo_left: "Осталось",
     promo_off: "скидка",
+    top_donators: "Топ донатеры",
+    donators_all: "Топ 100",
+    donators_modal_title: "Топ 100 донатеров",
+    donators_orders: "донатов",
+    donators_empty: "Пока нет донатеров. Станьте первым!",
+    reviews_title: "Отзывы клиентов",
+    reviews_empty: "Пока нет отзывов. Оставьте первый отзыв!",
+    review_write: "Написать отзыв",
+    review_leave_btn: "Оставить отзыв",
+    review_modal_title: "Оставьте ваш отзыв",
+    review_ph: "Напишите отзыв о сервисе (например: Быстро и удобно!)...",
+    review_send: "Отправить",
+    review_sent: "Спасибо! Отзыв опубликован",
+    review_need_text: "Введите минимум 2 символа",
+    review_src_bot: "Бот",
+    review_deleted: "Отзыв удалён",
+    review_only_hint: "После зачисления доната придёт сообщение в бот с кнопкой для отзыва.",
+    review_locked_title: "Пока нельзя оставить отзыв",
+    review_go_shop: "Перейти в магазин",
+    loading: "Загрузка...",
     steam_login_label: "Логин Steam (ник в Steam)",
     steam_login_ph: "Введите логин Steam",
     steam_profit_note: "Итоговая цена с учётом комиссии",
@@ -609,6 +654,26 @@ const I18N = {
     promo_removed_toast: "Promocode removed",
     promo_left: "Time left",
     promo_off: "off",
+    top_donators: "Top Donators",
+    donators_all: "Top 100",
+    donators_modal_title: "Top 100 Donators",
+    donators_orders: "top-ups",
+    donators_empty: "No donators yet. Be the first!",
+    reviews_title: "Customer Reviews",
+    reviews_empty: "No reviews yet. Be the first to review!",
+    review_write: "Write review",
+    review_leave_btn: "Leave review",
+    review_modal_title: "Share your feedback",
+    review_ph: "Write your review (e.g. Fast and reliable!)...",
+    review_send: "Submit",
+    review_sent: "Thank you! Review published",
+    review_need_text: "Please enter at least 2 characters",
+    review_src_bot: "Bot",
+    review_deleted: "Review deleted",
+    review_only_hint: "Once your top-up is delivered, you'll get a bot message with a review button.",
+    review_locked_title: "Review unavailable yet",
+    review_go_shop: "Go to Shop",
+    loading: "Loading...",
     steam_login_label: "Steam login (account name)",
     steam_login_ph: "Enter your Steam login",
     steam_profit_note: "Final price including service fee",
@@ -1095,6 +1160,26 @@ async function renderHome(v) {
       <div class="z-games-2">${row2.map(featuredGameCard).join('')}</div>
     </div>
 
+    <div class="section" id="home-top-donators-sec">
+      <div class="section-head">
+        <div class="section-title"><span class="z-sec-ico-gold" style="display:inline-flex">${ICO.trophy(18)}</span> ${esc(t('top_donators'))}</div>
+        <button class="section-link" onclick="openLeaderboardModal()">${esc(t('donators_all'))} ›</button>
+      </div>
+      <div class="z-lb-card" id="home-top-donators">
+        <div class="z-lb-empty">${esc(t('loading'))}</div>
+      </div>
+    </div>
+
+    <div class="section" id="home-reviews-sec">
+      <div class="section-head">
+        <div class="section-title"><span class="z-sec-ico-cyan" style="display:inline-flex">${ICO.star(18)}</span> ${esc(t('reviews_title'))}</div>
+        <button class="section-link" onclick="openReviewModal()">${esc(t('review_write'))} ›</button>
+      </div>
+      <div class="z-rev-card" id="home-reviews">
+        <div class="z-lb-empty">${esc(t('loading'))}</div>
+      </div>
+    </div>
+
     <div class="z-support">
       <div class="z-support-left">
         <span class="z-support-dot" aria-hidden="true"></span>
@@ -1122,6 +1207,211 @@ async function renderHome(v) {
       if (chip) chip.textContent = money(b.balance_usd);
     } catch {}
   })();
+
+  loadHomeDonators();
+  loadHomeReviews();
+}
+
+function donatorRowHtml(d) {
+  const rankCls = d.rank <= 3 ? `rank-${d.rank}` : '';
+  const badge = d.rank === 1 ? ICO.crown(15) : String(d.rank);
+  const initial = (d.name || 'U').replace(/^@/, '')[0] || 'U';
+  return `<div class="z-lb-row ${rankCls}">
+    <span class="z-lb-rank">${badge}</span>
+    <span class="z-lb-avatar">${esc(initial)}</span>
+    <div class="z-lb-info">
+      <div class="z-lb-name">${esc(d.name)}</div>
+      <div class="z-lb-meta">${d.orders_count} ${esc(t('donators_orders'))}</div>
+    </div>
+    <div class="z-lb-amt">${esc(fmtUzs(d.total_uzs))}</div>
+  </div>`;
+}
+
+function starsRowHtml(rating) {
+  const r = Math.max(1, Math.min(5, Math.round(Number(rating) || 5)));
+  let html = '';
+  for (let i = 1; i <= 5; i++) {
+    html += `<span class="${i <= r ? '' : 'dim'}">${ICO.starFill(13)}</span>`;
+  }
+  return `<span class="z-rev-stars" aria-label="${r}/5">${html}</span>`;
+}
+
+function reviewItemHtml(rev) {
+  const initial = (rev.user_name || 'M')[0] || 'M';
+  const dateStr = rev.created_at ? new Date(rev.created_at).toLocaleDateString() : '';
+  const srcBadge = rev.source === 'bot' ? `<span class="z-rev-src">${esc(t('review_src_bot'))}</span>` : '';
+  const delBtn = state.isAdmin ? `<button type="button" class="z-rev-del" data-del-review="${rev.id}">×</button>` : '';
+  return `<div class="z-rev-item">
+    <div class="z-rev-head">
+      <span class="z-lb-avatar" style="width:30px;height:30px;flex-basis:30px;font-size:12px">${esc(initial)}</span>
+      <div class="z-rev-meta">
+        <div class="z-rev-name-row"><span class="z-rev-name">${esc(rev.user_name)}</span>${srcBadge}</div>
+        <div class="z-rev-date">${esc(dateStr)}</div>
+      </div>
+      ${starsRowHtml(rev.rating)}
+      ${delBtn}
+    </div>
+    <div class="z-rev-text">${esc(rev.text)}</div>
+  </div>`;
+}
+
+async function loadHomeDonators() {
+  const box = document.getElementById('home-top-donators');
+  if (!box) return;
+  try {
+    const res = await api('/top-donators?limit=100');
+    const list = Array.isArray(res?.donators) ? res.donators : [];
+    state.topDonators = list;
+    if (!document.getElementById('home-top-donators')) return;
+    if (!list.length) {
+      box.innerHTML = `<div class="z-lb-empty">${esc(t('donators_empty'))}</div>`;
+      return;
+    }
+    const preview = list.slice(0, 5);
+    const moreBtn = list.length > 5
+      ? `<button type="button" class="z-lb-foot-btn" onclick="openLeaderboardModal()">${ICO.trophy(14)} ${esc(t('donators_all'))} (${list.length}) ›</button>`
+      : `<button type="button" class="z-lb-foot-btn" onclick="openLeaderboardModal()">${ICO.trophy(14)} ${esc(t('donators_all'))} ›</button>`;
+    box.innerHTML = `<div class="z-lb-list">${preview.map(donatorRowHtml).join('')}</div>${moreBtn}`;
+  } catch {
+    box.innerHTML = `<div class="z-lb-empty">${esc(t('donators_empty'))}</div>`;
+  }
+}
+
+async function loadHomeReviews() {
+  const box = document.getElementById('home-reviews');
+  if (!box) return;
+  try {
+    const res = await api('/reviews?limit=10');
+    const list = Array.isArray(res?.reviews) ? res.reviews : [];
+    state.reviews = list;
+    if (!document.getElementById('home-reviews')) return;
+    const writeBtn = `<div class="z-rev-cta-row"><button type="button" class="z-lb-foot-btn" style="margin-top:0" onclick="openReviewModal()">${ICO.edit(14)} ${esc(t('review_leave_btn'))}</button></div>`;
+    if (!list.length) {
+      box.innerHTML = `<div class="z-lb-empty">${esc(t('reviews_empty'))}</div>${writeBtn}`;
+      return;
+    }
+    box.innerHTML = `<div class="z-rev-list">${list.slice(0, 6).map(reviewItemHtml).join('')}</div>${writeBtn}`;
+    box.querySelectorAll('[data-del-review]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const rid = btn.dataset.delReview;
+        try {
+          await api(`/admin/reviews/${encodeURIComponent(rid)}`, { method: 'DELETE' });
+          toast(t('review_deleted'));
+          loadHomeReviews();
+        } catch (e) { toast(e.message); }
+      });
+    });
+  } catch {
+    box.innerHTML = `<div class="z-lb-empty">${esc(t('reviews_empty'))}</div>`;
+  }
+}
+
+async function openLeaderboardModal() {
+  openModal(`
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px">
+      <span class="ico-box" style="background:rgba(250,204,21,.16);color:#facc15;border-color:rgba(250,204,21,.35)">${ICO.trophy(20)}</span>
+      <div>
+        <div class="product-title" style="font-size:18px">${esc(t('donators_modal_title'))}</div>
+        <div class="product-sub">1 — 100</div>
+      </div>
+    </div>
+    <div id="lb-modal-body" class="z-lb-modal-list"><div class="z-lb-empty">${esc(t('loading'))}</div></div>
+  `);
+  try {
+    const res = await api('/top-donators?limit=100');
+    const list = Array.isArray(res?.donators) ? res.donators : [];
+    const body = document.getElementById('lb-modal-body');
+    if (!body) return;
+    if (!list.length) {
+      body.innerHTML = `<div class="z-lb-empty">${esc(t('donators_empty'))}</div>`;
+      return;
+    }
+    body.innerHTML = list.map(donatorRowHtml).join('');
+  } catch (e) {
+    const body = document.getElementById('lb-modal-body');
+    if (body) body.innerHTML = `<div class="z-lb-empty">${esc(e.message)}</div>`;
+  }
+}
+
+async function openReviewModal(orderId = '') {
+  openModal(`
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:10px">
+      <span class="ico-box cyan">${ICO.star(20)}</span>
+      <div>
+        <div class="product-title" style="font-size:18px">${esc(t('review_modal_title'))}</div>
+        <div class="product-sub">${esc(t('reviews_title'))}</div>
+      </div>
+    </div>
+    <div id="rev-modal-body"><div class="z-lb-empty">${esc(t('loading'))}</div></div>
+  `);
+
+  let elig;
+  try {
+    const q = orderId ? `?order_id=${encodeURIComponent(orderId)}` : '';
+    elig = await api(`/reviews/eligibility${q}`);
+  } catch (e) {
+    const box = document.getElementById('rev-modal-body');
+    if (box) box.innerHTML = `<div class="z-lb-empty">${esc(e.message)}</div>`;
+    return;
+  }
+
+  const box = document.getElementById('rev-modal-body');
+  if (!box) return;
+
+  if (!elig || !elig.can_review) {
+    box.innerHTML = `
+      <div style="text-align:center;padding:12px 6px">
+        <div class="empty-icon" style="margin:0 auto 10px">${ICO.lock(24)}</div>
+        <div style="font-weight:700;font-size:14.5px;color:#f5f6ff;margin-bottom:6px">${esc(t('review_locked_title'))}</div>
+        <div style="font-size:12.5px;color:#a0a8cc;line-height:1.45">${esc(elig?.error || t('review_only_hint'))}</div>
+        <button type="button" class="btn btn-primary" style="margin-top:16px" onclick="closeModal();setRoute('catalog')">${esc(t('review_go_shop'))}</button>
+      </div>
+    `;
+    return;
+  }
+
+  const boundOrderId = elig.order_id || orderId || '';
+  let selectedRating = 5;
+  box.innerHTML = `
+    <div class="z-star-picker" id="rev-star-picker">
+      ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="z-star-btn active" data-star="${n}" aria-label="${n}">${ICO.starFill(20)}</button>`).join('')}
+    </div>
+    <textarea id="rev-text" class="z-rev-textarea" maxlength="500" placeholder="${esc(t('review_ph'))}"></textarea>
+    <button type="button" class="btn btn-primary" id="rev-submit" style="margin-top:12px">${esc(t('review_send'))}</button>
+  `;
+  const picker = document.getElementById('rev-star-picker');
+  const paintStars = () => {
+    picker?.querySelectorAll('[data-star]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.star) <= selectedRating);
+    });
+  };
+  picker?.querySelectorAll('[data-star]').forEach((b) => {
+    b.addEventListener('click', () => {
+      selectedRating = Number(b.dataset.star) || 5;
+      paintStars();
+    });
+  });
+  const submitBtn = document.getElementById('rev-submit');
+  submitBtn?.addEventListener('click', async () => {
+    const txt = (document.getElementById('rev-text')?.value || '').trim();
+    if (txt.length < 2) {
+      toast(t('review_need_text'));
+      return;
+    }
+    submitBtn.disabled = true;
+    try {
+      await api('/reviews', {
+        method: 'POST',
+        body: JSON.stringify({ rating: selectedRating, text: txt, order_id: boundOrderId || undefined }),
+      });
+      closeModal();
+      toast(t('review_sent'));
+      loadHomeReviews();
+    } catch (e) {
+      toast(e.message);
+      submitBtn.disabled = false;
+    }
+  });
 }
 
 function catIcon(slug) {
@@ -1652,7 +1942,13 @@ function openOrder(brand, product, sku) {
           <div class="product-title" style="font-size:18px">${esc(t('order_placed_title'))}</div>
           <div class="product-sub" style="margin:8px 0 14px">${esc(t('status_label'))}: ${esc(r.status)} · ${esc(paidText)}${r.promo_code ? ` (${esc(r.promo_code)} -${esc(r.discount_percent)}%)` : ''}</div>
           <div class="order-meta">${esc(t('order_id_label'))}: ${esc(r.merchant_order_id)}</div>
-          <button class="btn btn-primary" style="margin-top:16px" onclick="closeModal();setRoute('orders')">${esc(t('view_orders'))}</button>
+          ${['delivered', 'completed'].includes(String(r.status || '').toLowerCase())
+            ? `<div class="z-order-btn-row">
+                <button class="btn btn-primary" onclick="closeModal();setRoute('orders')">${esc(t('view_orders'))}</button>
+                <button class="btn btn-ghost" onclick="openReviewModal('${esc(r.merchant_order_id || '')}')">${esc(t('review_leave_btn'))}</button>
+              </div>`
+            : `<div style="margin-top:8px;font-size:11.5px;color:#98a0c7">${esc(t('review_only_hint'))}</div>
+               <button class="btn btn-primary" style="margin-top:14px" onclick="closeModal();setRoute('orders')">${esc(t('view_orders'))}</button>`}
         </div>
       `);
     } catch (e) {
@@ -2663,4 +2959,6 @@ window.openBrand = openBrand;
 window.openTopup = openTopup;
 window.openOnlineChat = openOnlineChat;
 window.openPromoModal = openPromoModal;
+window.openLeaderboardModal = openLeaderboardModal;
+window.openReviewModal = openReviewModal;
 window.setLanguage = setLanguage;

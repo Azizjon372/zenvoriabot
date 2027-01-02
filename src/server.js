@@ -8,7 +8,7 @@ const yupay = require('./yupay');
 const db = require('./db');
 const admin = require('./admin');
 const { isTelegramBrand, verifyTelegramRecipient } = require('./telegramCheck');
-const { UZS_RATE, notifyAdminsNewReceipt, notifyAdminsChatMessage } = require('./notify');
+const { UZS_RATE, notifyAdminsNewReceipt, notifyAdminsChatMessage, notifyUserOrderSuccess } = require('./notify');
 const { normalizeLang } = require('./i18n');
 
 const app = express();
@@ -328,6 +328,67 @@ function toTwoDecimals(val) {
   return Number((Math.round((n + Number.EPSILON) * 100) / 100).toFixed(2));
 }
 
+const DONE_ORDER_STATUSES = new Set(['delivered', 'completed']);
+const activeOrderPolls = new Set();
+
+async function maybeNotifyOrderSuccess(localOrder, nextStatus) {
+  if (!localOrder || localOrder.notified_done) return false;
+  const st = String(nextStatus || localOrder.status || '').toLowerCase();
+  if (!DONE_ORDER_STATUSES.has(st)) return false;
+  db.updateOrder(localOrder.merchant_order_id, { notified_done: true });
+  localOrder.notified_done = true;
+  const sent = await notifyUserOrderSuccess(localOrder, { rate: getEffectivePricing().usd_rate });
+  if (!sent) {
+    // Allow retry if user bot was temporarily unavailable
+    db.updateOrder(localOrder.merchant_order_id, { notified_done: false });
+    localOrder.notified_done = false;
+  }
+  await db.flushWrites();
+  return sent;
+}
+
+function scheduleOrderCompletionPoll(merchantOrderId) {
+  const mid = String(merchantOrderId || '');
+  if (!mid || activeOrderPolls.has(mid)) return;
+  activeOrderPolls.add(mid);
+  const delays = [6000, 18000, 45000];
+  let idx = 0;
+  const tick = async () => {
+    try {
+      const local = db.getOrderByMerchantId(mid);
+      if (!local || local.notified_done) {
+        activeOrderPolls.delete(mid);
+        return;
+      }
+      const r = await yupay.getOrder(mid);
+      db.updateOrder(mid, {
+        status: r.status,
+        failure_reason: r.failure_reason || null,
+        delivery_json: r.delivery ? JSON.stringify(r.delivery) : null,
+      });
+      const st = String(r.status || '').toLowerCase();
+      if (DONE_ORDER_STATUSES.has(st)) {
+        await maybeNotifyOrderSuccess(local, st);
+        activeOrderPolls.delete(mid);
+        return;
+      }
+      if (st.includes('fail') || st.includes('cancel') || st.includes('refund')) {
+        activeOrderPolls.delete(mid);
+        return;
+      }
+    } catch {}
+    idx++;
+    if (idx < delays.length) {
+      const timer = setTimeout(tick, delays[idx]);
+      if (typeof timer.unref === 'function') timer.unref();
+    } else {
+      activeOrderPolls.delete(mid);
+    }
+  };
+  const first = setTimeout(tick, delays[0]);
+  if (typeof first.unref === 'function') first.unref();
+}
+
 api.post('/order', async (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: 'Unauthorized: open via Telegram' });
@@ -397,7 +458,7 @@ api.post('/order', async (req, res) => {
     }
 
     db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name });
-    db.saveOrder({
+    const savedOrder = db.saveOrder({
       telegram_user_id: user.id,
       merchant_order_id: r.merchant_order_id,
       order_id: r.order_id,
@@ -411,6 +472,12 @@ api.post('/order', async (req, res) => {
       final_price_uzs: finalPriceUzs,
       status: r.status,
     });
+    const st = String(r.status || '').toLowerCase();
+    if (DONE_ORDER_STATUSES.has(st)) {
+      maybeNotifyOrderSuccess(savedOrder, st).catch(() => {});
+    } else if (!st.includes('fail') && !st.includes('cancel')) {
+      scheduleOrderCompletionPoll(savedOrder.merchant_order_id);
+    }
     res.json({
       ...r,
       merchant_order_id: r.merchant_order_id,
@@ -436,6 +503,7 @@ api.get('/order/:id', async (req, res) => {
         failure_reason: r.failure_reason || null,
         delivery_json: r.delivery ? JSON.stringify(r.delivery) : null,
       });
+      await maybeNotifyOrderSuccess(local, r.status);
     }
     res.json(r);
   } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
@@ -616,6 +684,7 @@ api.post('/admin/order/:id/refresh', async (req, res) => {
         failure_reason: r.failure_reason || null,
         delivery_json: r.delivery ? JSON.stringify(r.delivery) : null,
       });
+      await maybeNotifyOrderSuccess(local, r.status);
     }
     res.json(r);
   } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
@@ -750,6 +819,90 @@ api.post('/admin/promos/:code/toggle', async (req, res) => {
 api.delete('/admin/promos/:code', async (req, res) => {
   if (!requireAdmin(req, res)) return;
   db.deletePromo(req.params.code);
+  await db.flushWrites();
+  res.json({ ok: true });
+});
+
+// ---- Top Donators (1..100) & Customer Reviews ----
+const reviewRateLimit = new Map();
+
+api.get('/top-donators', (req, res) => {
+  const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 100));
+  const result = db.getTopDonators(limit);
+  res.json(result);
+});
+
+api.get('/reviews', (req, res) => {
+  const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 50));
+  const list = db.getReviews(limit);
+  res.json({ reviews: list, total: db.countReviews() });
+});
+
+api.get('/reviews/eligibility', async (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.json({ can_review: false, reason: 'unauthorized', error: 'Telegram orqali kiring', orders: [] });
+  if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+    await db.initMongo();
+  }
+  const orderId = req.query.order_id ? String(req.query.order_id).trim() : null;
+  const check = db.canUserReview(user.id, orderId);
+  const avail = db.getReviewableOrders(user.id).map((o) => ({
+    merchant_order_id: o.merchant_order_id,
+    sku_name: o.sku_name || o.product_name || o.sku_id,
+    created_at: o.created_at,
+  }));
+  res.json({
+    can_review: check.ok,
+    reason: check.ok ? null : check.reason,
+    error: check.ok ? null : check.error,
+    order_id: check.ok ? check.order_id : null,
+    orders: avail,
+  });
+});
+
+api.post('/reviews', async (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: 'Unauthorized: open via Telegram' });
+  const text = String(req.body?.text || '').trim();
+  const rating = Math.max(1, Math.min(5, Math.round(Number(req.body?.rating) || 5)));
+  const requestedOrderId = req.body?.order_id ? String(req.body.order_id).trim().slice(0, 80) : null;
+  if (text.length < 2) return res.status(400).json({ error: 'Izoh kamida 2 ta belgi bo\'lishi kerak' });
+  if (text.length > 500) return res.status(400).json({ error: 'Izoh 500 belgidan oshmasligi kerak' });
+
+  const now = Date.now();
+  const lastAt = reviewRateLimit.get(Number(user.id)) || 0;
+  if (now - lastAt < 8000) {
+    return res.status(429).json({ error: 'Iltimos, biroz kuting va qayta urinib ko\'ring' });
+  }
+
+  if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+    await db.initMongo();
+  }
+  const eligibility = db.canUserReview(user.id, requestedOrderId);
+  if (!eligibility.ok) {
+    return res.status(403).json({ error: eligibility.error, reason: eligibility.reason });
+  }
+  reviewRateLimit.set(Number(user.id), now);
+
+  const userName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username || 'Mijoz';
+  db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name });
+  const review = db.saveReview({
+    telegram_user_id: user.id,
+    user_name: userName,
+    username: user.username || null,
+    rating,
+    text,
+    order_id: eligibility.order_id,
+    source: 'app',
+  });
+  await db.flushWrites();
+  res.json({ ok: true, review });
+});
+
+api.delete('/admin/reviews/:id', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const ok = db.deleteReview(req.params.id);
+  if (!ok) return res.status(404).json({ error: 'Izoh topilmadi' });
   await db.flushWrites();
   res.json({ ok: true });
 });

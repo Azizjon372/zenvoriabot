@@ -166,6 +166,73 @@ async function notifyAdminsChatMessage({ message, username }) {
   return { delivered, failed };
 }
 
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function notifyUserOrderSuccess(order, { rate } = {}) {
+  const bot = getUserBot();
+  if (!bot || !bot.enabled || !order?.telegram_user_id) return false;
+  const lang = db.getUserLang(order.telegram_user_id);
+  const effectiveRate = Number(rate) || db.getPricingSettings().usd_rate || UZS_RATE;
+  const uzs = (order.final_price_uzs && Number(order.final_price_uzs) > 0)
+    ? Math.round(Number(order.final_price_uzs))
+    : Math.round((parseFloat(order.price_usd) || 0) * effectiveRate);
+  const skuLabel = escapeHtml(order.sku_name || order.product_name || order.sku_id || 'Xizmat');
+  const orderCode = escapeHtml(order.merchant_order_id || order.order_id || '');
+  const uzsText = fmtUzs(uzs);
+
+  let text;
+  let reviewBtnLabel;
+  let openBtnLabel;
+  if (lang === 'ru') {
+    text =
+      `✅ <b>Донат успешно зачислен!</b>\n\n` +
+      `🎮 Услуга: <b>${skuLabel}</b>\n` +
+      `💰 Сумма: <b>${uzsText} сум</b>\n` +
+      `🧾 Заказ: <code>${orderCode}</code>\n\n` +
+      `Нам важно ваше мнение! Оставьте отзыв кнопкой ниже 👇`;
+    reviewBtnLabel = '✍️ Оставить отзыв';
+    openBtnLabel = '🎮 Открыть Mini App';
+  } else if (lang === 'en') {
+    text =
+      `✅ <b>Top-up delivered successfully!</b>\n\n` +
+      `🎮 Service: <b>${skuLabel}</b>\n` +
+      `💰 Amount: <b>${uzsText} UZS</b>\n` +
+      `🧾 Order: <code>${orderCode}</code>\n\n` +
+      `We value your feedback! Tap below to leave a review 👇`;
+    reviewBtnLabel = '✍️ Leave a review';
+    openBtnLabel = '🎮 Open Mini App';
+  } else {
+    text =
+      `✅ <b>Donat muvaffaqiyatli tushdi!</b>\n\n` +
+      `🎮 Xizmat: <b>${skuLabel}</b>\n` +
+      `💰 Summa: <b>${uzsText} so'm</b>\n` +
+      `🧾 Buyurtma: <code>${orderCode}</code>\n\n` +
+      `Fikringiz biz uchun muhim! Pastdagi tugma orqali izoh qoldirishingiz mumkin 👇`;
+    reviewBtnLabel = '✍️ Izoh qoldirish';
+    openBtnLabel = '🎮 Mini ilovani ochish';
+  }
+
+  const cbData = `leave_review:${String(order.merchant_order_id || order.id || '').slice(0, 48)}`;
+  const rows = [[{ text: reviewBtnLabel, callback_data: cbData }]];
+  const publicUrl = String(process.env.PUBLIC_URL || '').replace(/\/$/, '');
+  if (publicUrl.startsWith('https://')) {
+    rows.push([{ text: openBtnLabel, web_app: { url: publicUrl } }]);
+  }
+
+  try {
+    await bot.telegram.sendMessage(Number(order.telegram_user_id), text, {
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: rows },
+    });
+    return true;
+  } catch (e) {
+    console.error(`[notify] Failed to send order success to user ${order.telegram_user_id}:`, e.message);
+    return false;
+  }
+}
+
 async function notifyUser(telegramId, text) {
   const bot = getUserBot();
   if (!bot || !bot.enabled) return false;
@@ -190,5 +257,6 @@ module.exports = {
   notifyAdminsNewReceipt,
   notifyAdminsTopupRequest,
   notifyAdminsChatMessage,
+  notifyUserOrderSuccess,
   notifyUser,
 };

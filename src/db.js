@@ -7,6 +7,7 @@ const priceOverrides = new Map(); // sku_id -> override row
 const topupReceipts = []; // receipt rows
 const receiptsById = new Map(); // id -> receipt row
 const chatMessages = []; // chat message rows
+const reviews = []; // customer review rows
 const promocodes = new Map(); // CODE -> promo row
 const DEFAULT_PRICING = {
   usd_rate: 12800,
@@ -18,6 +19,7 @@ let pricingSettings = { ...DEFAULT_PRICING };
 let nextOrderId = 1;
 let nextReceiptId = 1;
 let nextChatId = 1;
+let nextReviewId = 1;
 
 let mongoClient = null;
 let mongoDb = null;
@@ -50,6 +52,7 @@ const ORDER_PATCH_ALLOWLIST = new Set([
   'status',
   'failure_reason',
   'delivery_json',
+  'notified_done',
 ]);
 
 const RECEIPT_PATCH_ALLOWLIST = new Set([
@@ -144,12 +147,13 @@ function normalizeMongoUri(raw) {
 
 async function hydrateFromMongo() {
   if (!mongoDb) return;
-  const [uDocs, oDocs, pDocs, rDocs, cDocs, promoDocs, settingsDocs] = await Promise.all([
+  const [uDocs, oDocs, pDocs, rDocs, cDocs, revDocs, promoDocs, settingsDocs] = await Promise.all([
     mongoDb.collection('users').find({}).toArray(),
     mongoDb.collection('orders').find({}).sort({ id: 1 }).toArray(),
     mongoDb.collection('price_overrides').find({}).toArray(),
     mongoDb.collection('topup_receipts').find({}).sort({ id: 1 }).toArray(),
     mongoDb.collection('chat_messages').find({}).sort({ id: 1 }).toArray(),
+    mongoDb.collection('reviews').find({}).sort({ id: 1 }).toArray(),
     mongoDb.collection('promocodes').find({}).toArray(),
     mongoDb.collection('settings').find({}).toArray(),
   ]);
@@ -203,6 +207,18 @@ async function hydrateFromMongo() {
     chatMessages.push(row);
   }
   nextChatId = maxChatId + 1;
+
+  reviews.length = 0;
+  let maxReviewId = 0;
+  for (const d of revDocs) {
+    const row = stripMongoId(d);
+    row.id = safeNum(row.id);
+    row.telegram_user_id = safeNum(row.telegram_user_id);
+    row.rating = Math.max(1, Math.min(5, Math.round(safeNum(row.rating, 5))));
+    if (row.id > maxReviewId) maxReviewId = row.id;
+    reviews.push(row);
+  }
+  nextReviewId = maxReviewId + 1;
 
   promocodes.clear();
   for (const d of promoDocs) {
@@ -286,6 +302,8 @@ async function initMongo() {
       mongoDb.collection('topup_receipts').createIndex({ status: 1, id: -1 }),
       mongoDb.collection('chat_messages').createIndex({ id: 1 }, { unique: true }),
       mongoDb.collection('chat_messages').createIndex({ telegram_user_id: 1, id: 1 }),
+      mongoDb.collection('reviews').createIndex({ id: 1 }, { unique: true }),
+      mongoDb.collection('reviews').createIndex({ created_at: -1 }),
       mongoDb.collection('promocodes').createIndex({ code: 1 }, { unique: true }),
       mongoDb.collection('settings').createIndex({ key: 1 }, { unique: true }),
     ]);
@@ -470,6 +488,7 @@ module.exports = {
       status: safeStr(o.status, 'paid'),
       failure_reason: safeStr(o.failure_reason),
       delivery_json: safeStr(o.delivery_json),
+      notified_done: !!o.notified_done,
       created_at: ts,
       updated_at: ts,
     };
@@ -895,5 +914,140 @@ module.exports = {
         { $inc: { used_count: 1 }, $set: { updated_at: row.updated_at } }
       )
     );
+  },
+  getTopDonators(limit = 100) {
+    const lim = Math.max(1, Math.min(100, safeNum(limit, 100)));
+    const valid = new Set(['delivered', 'paid', 'completed']);
+    const rate = safeNum(pricingSettings.usd_rate, DEFAULT_PRICING.usd_rate);
+    const agg = new Map();
+    for (const o of orders) {
+      if (!valid.has(o.status)) continue;
+      const uid = safeNum(o.telegram_user_id);
+      if (!uid) continue;
+      let uzs = 0;
+      if (o.final_price_uzs != null && safeNum(o.final_price_uzs, 0) > 0) {
+        uzs = Math.round(safeNum(o.final_price_uzs, 0));
+      } else {
+        const usd = parseFloat(o.price_usd);
+        if (Number.isFinite(usd) && usd > 0) uzs = Math.round(usd * rate);
+      }
+      if (uzs <= 0) continue;
+      const cur = agg.get(uid) || { telegram_user_id: uid, total_uzs: 0, orders_count: 0 };
+      cur.total_uzs += uzs;
+      cur.orders_count += 1;
+      agg.set(uid, cur);
+    }
+    const list = Array.from(agg.values())
+      .sort((a, b) => b.total_uzs - a.total_uzs || b.orders_count - a.orders_count)
+      .slice(0, lim)
+      .map((item, idx) => {
+        const u = users.get(item.telegram_user_id);
+        const fullName = u ? `${u.first_name || ''} ${u.last_name || ''}`.trim() : '';
+        const display = fullName || (u?.username ? `@${u.username}` : `Foydalanuvchi #${String(item.telegram_user_id).slice(-4)}`);
+        return {
+          rank: idx + 1,
+          telegram_user_id: item.telegram_user_id,
+          name: display,
+          username: u?.username || null,
+          total_uzs: item.total_uzs,
+          orders_count: item.orders_count,
+        };
+      });
+    return { donators: list, total_donators: agg.size };
+  },
+  saveReview(r) {
+    const cleanText = safeStr(r.text, '').trim().slice(0, 500);
+    if (!cleanText) return null;
+    const row = {
+      id: nextReviewId++,
+      telegram_user_id: safeNum(r.telegram_user_id),
+      user_name: safeStr(r.user_name, '').trim() || 'Mijoz',
+      username: r.username != null ? safeStr(r.username) : null,
+      rating: Math.max(1, Math.min(5, Math.round(safeNum(r.rating, 5)))),
+      text: cleanText,
+      order_id: r.order_id != null ? safeStr(r.order_id) : null,
+      source: r.source === 'bot' ? 'bot' : 'app',
+      created_at: nowIso(),
+    };
+    reviews.push(row);
+    persistAsync('saveReview', async () => {
+      const col = mongoDb.collection('reviews');
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try {
+          await col.insertOne({ ...row });
+          return;
+        } catch (err) {
+          if (err && err.code === 11000) {
+            const last = await col.findOne({}, { sort: { id: -1 }, projection: { id: 1 } });
+            const oldId = row.id;
+            const freshId = (last && Number.isFinite(Number(last.id)) ? Number(last.id) : oldId) + 1;
+            row.id = freshId;
+            if (freshId >= nextReviewId) nextReviewId = freshId + 1;
+            continue;
+          }
+          throw err;
+        }
+      }
+    });
+    return row;
+  },
+  getReviews(limit = 50) {
+    const lim = Math.max(1, Math.min(200, safeNum(limit, 50)));
+    return reviews.slice(-lim).reverse();
+  },
+  countReviews() {
+    return reviews.length;
+  },
+  deleteReview(id) {
+    const rid = safeNum(id);
+    const idx = reviews.findIndex((x) => x.id === rid);
+    if (idx === -1) return false;
+    reviews.splice(idx, 1);
+    persistAsync('deleteReview', () =>
+      mongoDb.collection('reviews').deleteOne({ id: rid })
+    );
+    return true;
+  },
+  getReviewableOrders(telegramUserId) {
+    const uid = safeNum(telegramUserId);
+    if (!uid) return [];
+    const done = new Set(['delivered', 'completed']);
+    const reviewedOrderIds = new Set(
+      reviews
+        .filter((r) => r.telegram_user_id === uid && r.order_id)
+        .map((r) => String(r.order_id))
+    );
+    return orders
+      .filter((o) => o.telegram_user_id === uid && done.has(String(o.status || '').toLowerCase()) && !reviewedOrderIds.has(String(o.merchant_order_id)))
+      .slice()
+      .reverse();
+  },
+  canUserReview(telegramUserId, orderId = null) {
+    const uid = safeNum(telegramUserId);
+    if (!uid) return { ok: false, reason: 'unauthorized', error: 'Telegram orqali kiring' };
+    const done = new Set(['delivered', 'completed']);
+    const targetId = orderId ? String(orderId).trim() : '';
+    if (targetId) {
+      const ord = ordersByMerchantId.get(targetId);
+      if (!ord || ord.telegram_user_id !== uid) {
+        return { ok: false, reason: 'not_found', error: 'Faqat muvaffaqiyatli tushgan o\'z buyurtmangizga izoh qoldirishingiz mumkin.' };
+      }
+      if (!done.has(String(ord.status || '').toLowerCase())) {
+        return { ok: false, reason: 'not_delivered', error: 'Bu donat hali tushmagan. Donat tushgandan keyin izoh qoldira olasiz.' };
+      }
+      const exists = reviews.some((r) => r.telegram_user_id === uid && String(r.order_id || '') === targetId);
+      if (exists) {
+        return { ok: false, reason: 'already_reviewed', error: 'Bu buyurtma uchun izoh allaqachon qoldirilgan.' };
+      }
+      return { ok: true, order_id: targetId, order: ord };
+    }
+    const available = this.getReviewableOrders(uid);
+    if (!available.length) {
+      const hasAnyDone = orders.some((o) => o.telegram_user_id === uid && done.has(String(o.status || '').toLowerCase()));
+      return hasAnyDone
+        ? { ok: false, reason: 'already_reviewed', error: 'Barcha tushgan donatlaringiz uchun izoh qoldirgansiz. Yangi donatdan keyin yana yozishingiz mumkin.' }
+        : { ok: false, reason: 'no_completed_order', error: 'Izoh qoldirish uchun avval kamida bitta donatingiz muvaffaqiyatli tushgan bo\'lishi kerak.' };
+    }
+    return { ok: true, order_id: available[0].merchant_order_id, order: available[0], orders: available };
   },
 };
