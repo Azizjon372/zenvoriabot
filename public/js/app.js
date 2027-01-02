@@ -4,20 +4,47 @@ if (tg) { tg.ready(); tg.expand(); tg.enableClosingConfirmation?.(); }
 const API = '/api';
 const UZS_RATE = 12800;
 
+// ---------- Modern Inline SVG Icons ----------
+const ICO = {
+  search: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+  gamepad: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="13" r="1" fill="currentColor" stroke="none"/></svg>`,
+  gift: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M12 8a3 3 0 0 1-3-3c0-1.1.9-2 2-2 1.7 0 2.7 2.2 1 5zm0 0a3 3 0 0 0 3-3c0-1.1-.9-2-2-2-1.7 0-2.7 2.2-1 5z"/></svg>`,
+  bolt: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg>`,
+  grid: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>`,
+  wallet: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg>`,
+  card: (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>`,
+  receipt: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>`,
+  pkg: (s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>`,
+  chat: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+  globe: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`,
+  send: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>`,
+  shield: (s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  users: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>`,
+  tag: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.3 9.3a2 2 0 0 0 2.8 0l7.2-7.2a2 2 0 0 0 0-2.8Z"/><circle cx="7" cy="7" r="1.4" fill="currentColor" stroke="none"/></svg>`,
+  dollar: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
+  chart: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 4 3 5-6"/></svg>`,
+  lock: (s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+  alert: (s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></svg>`,
+  check: (s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>`,
+  refresh: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>`,
+  info: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>`,
+  flake: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"/></svg>`,
+};
+
 // ---------- i18n (UZ / RU / EN) ----------
 const SUPPORTED_LANGS = ['uz', 'ru', 'en'];
 const I18N = {
   uz: {
-    brand_sub: "O'yin donati va kartalar",
+    brand_sub: "GAME • TOP-UP • SERVICE",
     nav_home: "Asosiy",
-    nav_catalog: "Katalog",
+    nav_catalog: "Do'kon",
     nav_orders: "Buyurtmalar",
     nav_profile: "Profil",
     nav_admin: "Admin",
     hero_title: "O'yiningizni soniyalarda to'ldiring ⚡",
     hero_sub: "PUBG, Free Fire, Mobile Legends, Steam, Telegram Stars va boshqalar.",
     hero_cta: "Katalogni ko'rish →",
-    wallet_title: "💳 Hamyon",
+    wallet_title: "Hamyon",
     topup_btn: "Hisobni to'ldirish",
     categories: "Kategoriyalar",
     cat_all: "Barchasi",
@@ -48,15 +75,15 @@ const I18N = {
     val_id_label: "ID",
     val_server_label: "Server",
     val_invalid: "Topilmadi / noto'g'ri",
-    val_error: "⚠️ Tekshirib bo'lmadi (qayta urinib ko'ring)",
-    val_unsupported: "ℹ️ Bu o'yin uchun ID tekshiruvi yo'q",
+    val_error: "Tekshirib bo'lmadi (qayta urinib ko'ring)",
+    val_unsupported: "Bu o'yin uchun ID tekshiruvi yo'q",
     val_try: "Sinab ko'ring:",
-    order_placed_toast: "Buyurtma qabul qilindi! 🎉",
+    order_placed_toast: "Buyurtma qabul qilindi!",
     order_placed_title: "Buyurtma berildi",
     status_label: "Holat",
     order_id_label: "Buyurtma ID",
     view_orders: "Buyurtmalarni ko'rish",
-    no_orders: "Hali buyurtmalar yo'q.<br>Katalogdan xarid qiling!",
+    no_orders: "Hali buyurtmalar yo'q.<br>Do'kondan xarid qiling!",
     open_from_tg: "Buyurtmalarni ko'rish uchun ilovani Telegram orqali oching.",
     code_label: "Kod",
     open_link: "Yetkazib berish havolasi",
@@ -65,28 +92,28 @@ const I18N = {
     reason_label: "Sabab",
     close: "Yopish",
     admin_required: "Admin ruxsati talab qilinadi.",
-    admin_title: "🛠 Admin Panel",
+    admin_title: "Admin Panel",
     admin_sub: "Foydalanuvchilar, balans, narxlar va buyurtmalarni boshqarish",
-    stat_users: "👥 Foydalanuvchilar",
-    stat_orders: "📦 Buyurtmalar",
-    stat_revenue: "💵 Tushum",
-    stat_status: "📊 Holatlar",
-    admin_topup: "💰 Balans to'ldirish",
+    stat_users: "Foydalanuvchilar",
+    stat_orders: "Buyurtmalar",
+    stat_revenue: "Tushum",
+    stat_status: "Holatlar",
+    admin_topup: "Balans to'ldirish",
     by_tg_id: "Telegram ID bo'yicha",
     amount_usd: "Summa (USD)",
     add_balance: "Balans qo'shish",
     enter_tid_amt: "Telegram ID va summani kiriting",
     balance_updated: "Balans yangilandi",
-    admin_prices: "🏷 Mahsulot narxlari",
+    admin_prices: "Mahsulot narxlari",
     editable: "tahrirlanadi",
     edited: "o'zgartirilgan",
     unit_price_usd: "Birlik narxi (USD)",
     price_usd: "Narx (USD)",
     save: "Saqlash",
     price_saved: "Narx saqlandi",
-    recent_users: "👥 Oxirgi foydalanuvchilar",
+    recent_users: "Oxirgi foydalanuvchilar",
     no_users: "Foydalanuvchilar yo'q",
-    recent_orders: "📦 Oxirgi buyurtmalar",
+    recent_orders: "Oxirgi buyurtmalar",
     no_orders_short: "Buyurtmalar yo'q",
     topup_title: "Hisobni to'ldirish",
     topup_sub: "To'ldirish usulini tanlang",
@@ -139,18 +166,49 @@ const I18N = {
     banner_line1: "O‘YINLARGA",
     banner_line2: "TEZKOR DONAT",
     banner_cta: "XARID QILING",
+    hero_desc: "Tezkor top-up & raqamli xizmatlar",
+    trust_fast_t: "Tezkor",
+    trust_fast_s: "yetkazib berish",
+    trust_safe_t: "100%",
+    trust_safe_s: "xavfsiz",
+    trust_sup_t: "24/7",
+    trust_sup_s: "qo'llab-quvvatlash",
+    bal_label: "Balans",
+    online_status: "Online",
+    support_247: "24/7 qo'llab-quvvatlash",
+    act_topup: "To'ldirish",
+    act_topup_s: "Hisobingizni to'ldiring",
+    act_orders: "Buyurtmalar",
+    act_orders_s: "Barcha buyurtmalar",
+    act_chat: "Online chat",
+    act_chat_s: "Admin bilan aloqa",
+    games_title: "O'yinlar",
+    sub_freefire: "Almaz va boshqa xizmatlar",
+    sub_pubg: "UC va boshqa xizmatlar",
+    sub_steam: "O'yinlar va balans",
+    sub_tg_prem: "Obuna va xizmatlar",
+    sub_tg_stars: "Yulduzlar va sovg'alar",
+    support_title: "Biz har doim siz bilan!",
+    support_sub: "Savollaringiz bo'lsa, qo'llab-quvvatlashga yozing",
+    support_cta: "Yozish",
+    shop_title: "Do'kon",
+    shop_sub: "O'yinlar, obunalar va sovg'a kartalar",
+    shop_brands: "brend",
+    splash_searching: "Zenvoria poisk...",
+    splash_loading: "Katalog yuklanmoqda...",
+    splash_ready: "Tayyor!",
   },
   ru: {
-    brand_sub: "Донат игр и карты",
+    brand_sub: "GAME • TOP-UP • SERVICE",
     nav_home: "Главная",
-    nav_catalog: "Каталог",
+    nav_catalog: "Магазин",
     nav_orders: "Заказы",
     nav_profile: "Профиль",
     nav_admin: "Админ",
     hero_title: "Пополняйте игры за секунды ⚡",
     hero_sub: "PUBG, Free Fire, Mobile Legends, Steam, Telegram Stars и другое.",
     hero_cta: "Открыть каталог →",
-    wallet_title: "💳 Кошелёк",
+    wallet_title: "Кошелёк",
     topup_btn: "Пополнить баланс",
     categories: "Категории",
     cat_all: "Все",
@@ -181,15 +239,15 @@ const I18N = {
     val_id_label: "ID",
     val_server_label: "Сервер",
     val_invalid: "Не найден / неверно",
-    val_error: "⚠️ Не удалось проверить (попробуйте снова)",
-    val_unsupported: "ℹ️ Проверка ID недоступна для этой игры",
+    val_error: "Не удалось проверить (попробуйте снова)",
+    val_unsupported: "Проверка ID недоступна для этой игры",
     val_try: "Попробуйте:",
-    order_placed_toast: "Заказ оформлен! 🎉",
+    order_placed_toast: "Заказ оформлен!",
     order_placed_title: "Заказ создан",
     status_label: "Статус",
     order_id_label: "ID заказа",
     view_orders: "Мои заказы",
-    no_orders: "Заказов пока нет.<br>Выберите товар в каталоге!",
+    no_orders: "Заказов пока нет.<br>Выберите товар в магазине!",
     open_from_tg: "Откройте приложение через Telegram, чтобы видеть заказы.",
     code_label: "Код",
     open_link: "Ссылка выдачи",
@@ -198,28 +256,28 @@ const I18N = {
     reason_label: "Причина",
     close: "Закрыть",
     admin_required: "Требуются права администратора.",
-    admin_title: "🛠 Админ-панель",
+    admin_title: "Админ-панель",
     admin_sub: "Управление пользователями, балансом, ценами и заказами",
-    stat_users: "👥 Пользователи",
-    stat_orders: "📦 Заказы",
-    stat_revenue: "💵 Выручка",
-    stat_status: "📊 Статусы",
-    admin_topup: "💰 Пополнить баланс",
+    stat_users: "Пользователи",
+    stat_orders: "Заказы",
+    stat_revenue: "Выручка",
+    stat_status: "Статусы",
+    admin_topup: "Пополнить баланс",
     by_tg_id: "по Telegram ID",
     amount_usd: "Сумма (USD)",
     add_balance: "Начислить",
     enter_tid_amt: "Введите Telegram ID и сумму",
     balance_updated: "Баланс обновлён",
-    admin_prices: "🏷 Цены товаров",
+    admin_prices: "Цены товаров",
     editable: "редактируется",
     edited: "изменено",
     unit_price_usd: "Цена за единицу (USD)",
     price_usd: "Цена (USD)",
     save: "Сохранить",
     price_saved: "Цена сохранена",
-    recent_users: "👥 Новые пользователи",
+    recent_users: "Новые пользователи",
     no_users: "Пользователей нет",
-    recent_orders: "📦 Последние заказы",
+    recent_orders: "Последние заказы",
     no_orders_short: "Заказов нет",
     topup_title: "Пополнение баланса",
     topup_sub: "Выберите способ пополнения",
@@ -272,18 +330,49 @@ const I18N = {
     banner_line1: "ДОНАТ В ИГРЫ",
     banner_line2: "ЗА СЕКУНДЫ",
     banner_cta: "КУПИТЬ",
+    hero_desc: "Быстрый донат и цифровые услуги",
+    trust_fast_t: "Быстрая",
+    trust_fast_s: "доставка",
+    trust_safe_t: "100%",
+    trust_safe_s: "безопасно",
+    trust_sup_t: "24/7",
+    trust_sup_s: "поддержка",
+    bal_label: "Баланс",
+    online_status: "Online",
+    support_247: "Поддержка 24/7",
+    act_topup: "Пополнить",
+    act_topup_s: "Пополните баланс",
+    act_orders: "Заказы",
+    act_orders_s: "Все ваши заказы",
+    act_chat: "Онлайн-чат",
+    act_chat_s: "Связь с админом",
+    games_title: "Игры",
+    sub_freefire: "Алмазы и услуги",
+    sub_pubg: "UC и услуги",
+    sub_steam: "Игры и баланс",
+    sub_tg_prem: "Подписка и услуги",
+    sub_tg_stars: "Звёзды и подарки",
+    support_title: "Мы всегда с вами!",
+    support_sub: "Есть вопросы? Напишите в поддержку",
+    support_cta: "Написать",
+    shop_title: "Магазин",
+    shop_sub: "Игры, подписки и подарочные карты",
+    shop_brands: "брендов",
+    splash_searching: "Zenvoria поиск...",
+    splash_loading: "Загрузка каталога...",
+    splash_ready: "Готово!",
   },
   en: {
-    brand_sub: "Game Top-Up & Cards",
+    brand_sub: "GAME • TOP-UP • SERVICE",
     nav_home: "Home",
-    nav_catalog: "Catalog",
+    nav_catalog: "Shop",
     nav_orders: "Orders",
     nav_profile: "Profile",
     nav_admin: "Admin",
     hero_title: "Top up your game in seconds ⚡",
     hero_sub: "PUBG, Free Fire, Mobile Legends, Steam, Telegram Stars & more.",
     hero_cta: "Browse catalog →",
-    wallet_title: "💳 Wallet",
+    wallet_title: "Wallet",
     topup_btn: "Top up balance",
     categories: "Categories",
     cat_all: "All",
@@ -314,15 +403,15 @@ const I18N = {
     val_id_label: "ID",
     val_server_label: "Server",
     val_invalid: "Invalid / not found",
-    val_error: "⚠️ Could not check (retry or order anyway)",
-    val_unsupported: "ℹ️ This game has no ID check",
+    val_error: "Could not check (retry or order anyway)",
+    val_unsupported: "This game has no ID check",
     val_try: "Try:",
-    order_placed_toast: "Order placed! 🎉",
+    order_placed_toast: "Order placed!",
     order_placed_title: "Order placed",
     status_label: "Status",
     order_id_label: "Order ID",
     view_orders: "View orders",
-    no_orders: "No orders yet.<br>Buy something from the catalog!",
+    no_orders: "No orders yet.<br>Buy something from the shop!",
     open_from_tg: "Open this app from Telegram to see your orders.",
     code_label: "Code",
     open_link: "Open delivery link",
@@ -331,28 +420,28 @@ const I18N = {
     reason_label: "Reason",
     close: "Close",
     admin_required: "Admin access required.",
-    admin_title: "🛠 Admin Panel",
+    admin_title: "Admin Panel",
     admin_sub: "Manage users, balances, prices and orders",
-    stat_users: "👥 Users",
-    stat_orders: "📦 Orders",
-    stat_revenue: "💵 Revenue",
-    stat_status: "📊 Status",
-    admin_topup: "💰 Top up balance",
+    stat_users: "Users",
+    stat_orders: "Orders",
+    stat_revenue: "Revenue",
+    stat_status: "Status",
+    admin_topup: "Top up balance",
     by_tg_id: "by Telegram ID",
     amount_usd: "Amount (USD)",
     add_balance: "Add balance",
     enter_tid_amt: "Enter Telegram ID and amount",
     balance_updated: "Balance updated",
-    admin_prices: "🏷 Product prices",
+    admin_prices: "Product prices",
     editable: "editable",
     edited: "edited",
     unit_price_usd: "Unit price (USD)",
     price_usd: "Price (USD)",
     save: "Save",
     price_saved: "Price saved",
-    recent_users: "👥 Recent users",
+    recent_users: "Recent users",
     no_users: "No users",
-    recent_orders: "📦 Recent orders",
+    recent_orders: "Recent orders",
     no_orders_short: "No orders",
     topup_title: "Top up balance",
     topup_sub: "Choose a top-up method",
@@ -405,6 +494,37 @@ const I18N = {
     banner_line1: "INSTANT GAME",
     banner_line2: "TOP-UP & CARDS",
     banner_cta: "BUY NOW",
+    hero_desc: "Instant top-up & digital services",
+    trust_fast_t: "Instant",
+    trust_fast_s: "delivery",
+    trust_safe_t: "100%",
+    trust_safe_s: "secure",
+    trust_sup_t: "24/7",
+    trust_sup_s: "support",
+    bal_label: "Balance",
+    online_status: "Online",
+    support_247: "24/7 support",
+    act_topup: "Top up",
+    act_topup_s: "Add funds now",
+    act_orders: "Orders",
+    act_orders_s: "All your orders",
+    act_chat: "Online chat",
+    act_chat_s: "Contact admin",
+    games_title: "Games",
+    sub_freefire: "Diamonds & more",
+    sub_pubg: "UC & services",
+    sub_steam: "Games & wallet",
+    sub_tg_prem: "Subscription & perks",
+    sub_tg_stars: "Stars & gifts",
+    support_title: "We're always here!",
+    support_sub: "Questions? Message our support team",
+    support_cta: "Message",
+    shop_title: "Shop",
+    shop_sub: "Games, subscriptions & gift cards",
+    shop_brands: "brands",
+    splash_searching: "Zenvoria search...",
+    splash_loading: "Loading catalog...",
+    splash_ready: "Ready!",
   },
 };
 
@@ -594,128 +714,270 @@ function render() {
 }
 
 // ---------- Home ----------
+function findFeaturedBrand(brands, matchers, usedSlugs) {
+  const list = Array.isArray(brands) ? brands : [];
+  for (const m of matchers) {
+    const found = list.find(b => {
+      if (usedSlugs.has(b.slug)) return false;
+      const hay = `${b.slug || ''} ${b.name || ''}`.toLowerCase();
+      return hay.includes(m);
+    });
+    if (found) { usedSlugs.add(found.slug); return found; }
+  }
+  const fallback = list.find(b => !usedSlugs.has(b.slug));
+  if (fallback) usedSlugs.add(fallback.slug);
+  return fallback || null;
+}
+
+function featuredGameCard({ brand, title, sub, image }) {
+  const slug = brand?.slug || '';
+  const imgSrc = image || brand?.logo_url || '';
+  const action = slug ? `openBrand('${esc(slug)}')` : `setRoute('catalog')`;
+  return `<button type="button" class="z-game-card" onclick="${action}">
+    ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(title)}" loading="eager" decoding="async" onerror="this.style.display='none'">` : ''}
+    <div class="z-game-scrim" aria-hidden="true"></div>
+    <div class="z-game-info">
+      <div class="z-game-text">
+        <div class="z-game-name">${esc(title)}</div>
+        <div class="z-game-sub">${esc(sub)}</div>
+      </div>
+      <span class="z-game-arrow" aria-hidden="true">›</span>
+    </div>
+  </button>`;
+}
+
 async function renderHome(v) {
   if (!state.catalog) {
     try { state.catalog = await api('/catalog'); }
-    catch (e) { v.innerHTML = `<div class="empty"><div class="emoji">⚠️</div><p>${esc(e.message)}</p></div>`; return; }
+    catch (e) { v.innerHTML = `<div class="empty"><div class="empty-icon warn">${ICO.alert(26)}</div><p>${esc(e.message)}</p></div>`; return; }
   }
-  const cats = state.catalog.categories || [];
-  const popular = (state.catalog.brands || []).slice(0, 8);
+  const brands = state.catalog.brands || [];
+  const used = new Set();
+  const ff = findFeaturedBrand(brands, ['free-fire', 'free fire', 'freefire'], used);
+  const pubg = findFeaturedBrand(brands, ['pubg-mobile', 'pubg mobile', 'pubg'], used);
+  const steam = findFeaturedBrand(brands, ['steam'], used);
+  const tgPrem = findFeaturedBrand(brands, ['telegram-premium', 'telegram premium'], used);
+  const tgStars = findFeaturedBrand(brands, ['telegram-stars', 'telegram stars', 'stars'], used);
+
+  const row3 = [
+    { brand: ff, title: 'Free Fire', sub: t('sub_freefire'), image: '/assets/card-freefire.jpg' },
+    { brand: pubg, title: 'PUBG Mobile', sub: t('sub_pubg'), image: '/assets/card-pubg.jpg' },
+    { brand: steam, title: 'Steam', sub: t('sub_steam'), image: '/assets/card-steam.jpg' },
+  ];
+  const row2 = [
+    { brand: tgPrem, title: 'Telegram Premium', sub: t('sub_tg_prem'), image: '/assets/card-tg-premium.jpg' },
+    { brand: tgStars, title: 'Telegram Stars', sub: t('sub_tg_stars'), image: '/assets/card-tg-stars.jpg' },
+  ];
+
   v.innerHTML = `
-    <div class="section" style="margin-bottom:16px">
-      <div class="admin-card wallet-card" style="text-align:center">
-        <svg class="snow-cap snow-cap-wallet" viewBox="0 0 360 22" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="snowGradWallet" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
-              <stop offset="70%" stop-color="#dff2ff" stop-opacity="0.92"/>
-              <stop offset="100%" stop-color="#b7ddf8" stop-opacity="0.7"/>
-            </linearGradient>
-          </defs>
-          <path fill="url(#snowGradWallet)" d="M0,15 Q18,2 42,8 Q66,14 90,6 Q116,-1 142,8 Q168,16 196,6 Q222,-2 248,8 Q274,15 300,6 Q326,-1 344,10 Q352,14 360,16 L360,22 L0,22 Z"/>
-        </svg>
-        <div class="admin-card-head" style="justify-content:center">
-          <div class="admin-card-title">${esc(t('wallet_title'))}</div>
+    <section class="z-hero">
+      <img class="z-hero-bg" src="/assets/hero-orb.jpg" alt="" aria-hidden="true" loading="eager" decoding="async" onerror="this.remove()" />
+      <div class="z-hero-scrim" aria-hidden="true"></div>
+      <div class="z-hero-orb-mark" aria-hidden="true">Z</div>
+      <div class="z-hero-top">
+        <div class="z-hero-chip"><span class="bolt">${ICO.bolt(11)}</span> ZENVORIA</div>
+        <div class="z-hero-title">ZENVORIA<span class="grad">TOP-UP</span></div>
+        <p class="z-hero-desc">${esc(t('hero_desc'))}</p>
+      </div>
+      <div class="z-hero-trust">
+        <div class="z-trust-item">
+          <span class="z-trust-icon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg>
+          </span>
+          <span class="z-trust-text"><strong>${esc(t('trust_fast_t'))}</strong><span>${esc(t('trust_fast_s'))}</span></span>
         </div>
-        <div id="home-balance" style="font-size:28px;font-weight:800;color:var(--accent2);margin:6px 0 12px">0 ${esc(t('som'))}</div>
-        <button class="btn btn-primary" id="btn-topup">${esc(t('topup_btn'))}</button>
+        <div class="z-trust-item">
+          <span class="z-trust-icon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <span class="z-trust-text"><strong>${esc(t('trust_safe_t'))}</strong><span>${esc(t('trust_safe_s'))}</span></span>
+        </div>
+        <div class="z-trust-item">
+          <span class="z-trust-icon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2" y="13" width="4" height="6" rx="1.5"/><rect x="18" y="13" width="4" height="6" rx="1.5"/></svg>
+          </span>
+          <span class="z-trust-text"><strong>${esc(t('trust_sup_t'))}</strong><span>${esc(t('trust_sup_s'))}</span></span>
+        </div>
       </div>
-    </div>
-    <button type="button" class="hero-banner" onclick="setRoute('catalog')" aria-label="${esc(t('hero_cta'))}">
-      <img class="hero-banner-bg" src="/assets/zenvoria-banner-bg.jpg" alt="" aria-hidden="true" loading="eager" decoding="async" onerror="this.remove()" />
-      <div class="hero-banner-scrim" aria-hidden="true"></div>
-      <div class="hero-banner-copy">
-        <span class="hero-banner-kicker">${esc(t('banner_kicker'))}</span>
-        <span class="hero-banner-title">
-          <span>${esc(t('banner_line1'))}</span>
-          <span class="accent">${esc(t('banner_line2'))}</span>
+    </section>
+
+    <div class="z-wallet">
+      <button type="button" class="z-wallet-left" onclick="openTopup()">
+        <span class="z-wallet-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg>
         </span>
-        <span class="hero-banner-cta"><span>${esc(t('banner_cta'))}</span></span>
-      </div>
-      <div class="hero-banner-mark" aria-hidden="true">Z</div>
-    </button>
-    <div class="section">
-      <div class="section-head"><div class="section-title">${esc(t('categories'))}</div></div>
-      <div class="cat-row">
-        <div class="cat-chip active" data-cat=""><span class="dot"></span>${esc(t('cat_all'))}</div>
-        ${cats.map(c => `<div class="cat-chip" data-cat="${esc(c)}"><span class="dot"></span>${esc(catLabel(c))}</div>`).join('')}
-      </div>
+        <span>
+          <span class="z-wallet-label">${esc(t('bal_label'))}</span>
+          <span class="z-wallet-value"><span id="home-balance">0 ${esc(t('som'))}</span><span class="chev">›</span></span>
+        </span>
+      </button>
+      <button type="button" class="z-wallet-status" onclick="openOnlineChat()">
+        <span class="z-online-row"><span class="z-online-dot"></span>${esc(t('online_status'))}</span>
+        <span class="z-online-sub"><span class="ico-inline">${ICO.bolt(11)}</span>${esc(t('support_247'))}</span>
+      </button>
     </div>
+
+    <div class="z-actions">
+      <button type="button" class="z-action-card tone-violet" onclick="openTopup()">
+        <span class="z-action-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6M9 12h6"/></svg>
+        </span>
+        <span class="z-action-body">
+          <span>
+            <span class="z-action-title" style="display:block">${esc(t('act_topup'))}</span>
+            <span class="z-action-sub" style="display:block">${esc(t('act_topup_s'))}</span>
+          </span>
+          <span class="z-action-chev">›</span>
+        </span>
+      </button>
+      <button type="button" class="z-action-card tone-cyan" onclick="setRoute('orders')">
+        <span class="z-action-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+        </span>
+        <span class="z-action-body">
+          <span>
+            <span class="z-action-title" style="display:block">${esc(t('act_orders'))}</span>
+            <span class="z-action-sub" style="display:block">${esc(t('act_orders_s'))}</span>
+          </span>
+          <span class="z-action-chev">›</span>
+        </span>
+      </button>
+      <button type="button" class="z-action-card tone-pink" onclick="openOnlineChat()">
+        <span class="z-action-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <span class="z-action-body">
+          <span>
+            <span class="z-action-title" style="display:block">${esc(t('act_chat'))}</span>
+            <span class="z-action-sub" style="display:block">${esc(t('act_chat_s'))}</span>
+          </span>
+          <span class="z-action-chev">›</span>
+        </span>
+      </button>
+    </div>
+
     <div class="section">
-      <div class="section-head"><div class="section-title">${esc(t('popular'))}</div><button class="section-link" onclick="setRoute('catalog')">${esc(t('see_all'))}</button></div>
-      <div class="brand-grid" id="popular-grid"></div>
+      <div class="section-head">
+        <div class="section-title">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 6h10a5 5 0 0 1 4.9 6l-.8 4.2A3 3 0 0 1 18.2 18a2.8 2.8 0 0 1-2.2-1l-1.5-1.8H9.5L8 17a2.8 2.8 0 0 1-2.2 1 3 3 0 0 1-2.9-1.8L2.1 12A5 5 0 0 1 7 6zm1 4v1.5H6.5V13H8v1.5h1.5V13H11v-1.5H9.5V10H8zm8.5.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+          ${esc(t('games_title'))}
+        </div>
+        <button class="section-link" onclick="setRoute('catalog')">${esc(t('see_all'))} ›</button>
+      </div>
+      <div class="z-games-3">${row3.map(featuredGameCard).join('')}</div>
+      <div class="z-games-2">${row2.map(featuredGameCard).join('')}</div>
+    </div>
+
+    <div class="z-support">
+      <div class="z-support-left">
+        <span class="z-support-dot" aria-hidden="true"></span>
+        <span class="z-support-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2" y="13" width="4" height="6" rx="1.5"/><rect x="18" y="13" width="4" height="6" rx="1.5"/><path d="M18 19a4 4 0 0 1-4 3h-2"/></svg>
+        </span>
+        <div style="min-width:0">
+          <div class="z-support-title">${esc(t('support_title'))}</div>
+          <div class="z-support-sub">${esc(t('support_sub'))}</div>
+        </div>
+      </div>
+      <button type="button" class="z-support-btn" onclick="openOnlineChat()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/></svg>
+        ${esc(t('support_cta'))}
+      </button>
     </div>
   `;
-  const grid = document.getElementById('popular-grid');
-  grid.innerHTML = popular.map(brandCard).join('');
-  grid.querySelectorAll('.brand-card').forEach(el => el.addEventListener('click', () => openBrand(el.dataset.slug)));
-  v.querySelectorAll('.cat-chip').forEach(c => c.addEventListener('click', () => {
-    const cat = c.dataset.cat;
-    v.querySelectorAll('.cat-chip').forEach(x => x.classList.remove('active'));
-    c.classList.add('active');
-    const filtered = cat ? state.catalog.brands.filter(b => b.category_slug === cat) : state.catalog.brands;
-    grid.innerHTML = filtered.slice(0, 8).map(brandCard).join('');
-    grid.querySelectorAll('.brand-card').forEach(el => el.addEventListener('click', () => openBrand(el.dataset.slug)));
-  }));
+
   (async () => {
     try {
       const b = await api('/balance');
       const el = document.getElementById('home-balance');
       if (el) el.textContent = money(b.balance_usd);
+      const chip = document.getElementById('balance');
+      if (chip) chip.textContent = money(b.balance_usd);
     } catch {}
   })();
-  const topupBtn = document.getElementById('btn-topup');
-  if (topupBtn) topupBtn.addEventListener('click', openTopup);
+}
+
+function catIcon(slug) {
+  if (slug === 'top-ups') return ICO.bolt(14);
+  if (slug === 'gift-cards') return ICO.gift(14);
+  return ICO.grid(14);
 }
 
 function brandCard(b) {
   const countWord = b.product_count > 1 ? t('product_many') : t('product_one');
-  return `<div class="brand-card" data-slug="${esc(b.slug)}">
-    <div class="brand-logo">${b.logo_url ? `<img src="${esc(b.logo_url)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '🎮'}</div>
-    <div>
-      <div class="brand-name">${esc(b.name)}</div>
-      <div class="brand-meta">${esc(catLabel(b.category_slug))} · ${b.product_count} ${esc(countWord)}</div>
+  return `<button type="button" class="brand-card" data-slug="${esc(b.slug)}">
+    <div class="brand-logo">${b.logo_url ? `<img src="${esc(b.logo_url)}" alt="${esc(b.name)}" loading="lazy" onerror="this.style.display='none'">` : ICO.gamepad(32)}</div>
+    <div class="brand-scrim" aria-hidden="true"></div>
+    <span class="brand-cat-badge">${esc(catLabel(b.category_slug))}</span>
+    <div class="brand-info">
+      <div class="brand-text">
+        <div class="brand-name">${esc(b.name)}</div>
+        <div class="brand-meta">${b.product_count} ${esc(countWord)}${b.region ? ' · ' + esc(b.region) : ''}</div>
+      </div>
+      <span class="z-game-arrow" aria-hidden="true">›</span>
     </div>
-  </div>`;
+  </button>`;
 }
 
-// ---------- Catalog ----------
+// ---------- Catalog (Do'kon) ----------
 async function renderCatalog(v) {
   if (!state.catalog) {
     try { state.catalog = await api('/catalog'); }
-    catch (e) { v.innerHTML = `<div class="empty"><div class="emoji">⚠️</div><p>${esc(e.message)}</p></div>`; return; }
+    catch (e) { v.innerHTML = `<div class="empty"><div class="empty-icon warn">${ICO.alert(24)}</div><p>${esc(e.message)}</p></div>`; return; }
   }
   const cats = state.catalog.categories || [];
+  const totalCount = (state.catalog.brands || []).length;
   v.innerHTML = `
+    <div class="cat-head">
+      <div class="cat-head-left">
+        <span class="ico-box">${ICO.gamepad(18)}</span>
+        <div>
+          <div class="cat-head-title">${esc(t('shop_title'))}</div>
+          <div class="cat-head-sub">${esc(t('shop_sub'))}</div>
+        </div>
+      </div>
+      <span class="cat-count-pill" id="catalog-count">${totalCount} ${esc(t('shop_brands'))}</span>
+    </div>
     <div class="searchbar">
-      <span>🔍</span>
-      <input id="search" placeholder="${esc(t('search_ph'))}" />
+      <span class="searchbar-ico">${ICO.search(18)}</span>
+      <input id="search" type="search" placeholder="${esc(t('search_ph'))}" autocomplete="off" />
+      <button type="button" class="searchbar-clear" id="search-clear" hidden aria-label="Clear">×</button>
     </div>
     <div class="cat-row" id="cat-row">
-      <div class="cat-chip active" data-cat="">${esc(t('cat_all'))}</div>
-      ${cats.map(c => `<div class="cat-chip" data-cat="${esc(c)}">${esc(catLabel(c))}</div>`).join('')}
+      <button type="button" class="cat-chip active" data-cat="">${ICO.grid(14)}<span>${esc(t('cat_all'))}</span></button>
+      ${cats.map(c => `<button type="button" class="cat-chip" data-cat="${esc(c)}">${catIcon(c)}<span>${esc(catLabel(c))}</span></button>`).join('')}
     </div>
     <div class="brand-grid" id="catalog-grid" style="margin-top:14px"></div>
-    <div id="catalog-empty" class="empty" hidden><div class="emoji">🔍</div><p>${esc(t('no_results'))}</p></div>
+    <div id="catalog-empty" class="empty" hidden><div class="empty-icon">${ICO.search(26)}</div><p>${esc(t('no_results'))}</p></div>
   `;
   const grid = document.getElementById('catalog-grid');
+  const countEl = document.getElementById('catalog-count');
+  const searchEl = document.getElementById('search');
+  const clearBtn = document.getElementById('search-clear');
   function draw(list) {
+    if (countEl) countEl.textContent = `${list.length} ${t('shop_brands')}`;
     if (!list.length) { grid.innerHTML = ''; document.getElementById('catalog-empty').hidden = false; return; }
     document.getElementById('catalog-empty').hidden = true;
     grid.innerHTML = list.map(brandCard).join('');
     grid.querySelectorAll('.brand-card').forEach(el => el.addEventListener('click', () => openBrand(el.dataset.slug)));
   }
-  draw(state.catalog.brands);
+  draw(state.catalog.brands || []);
   let currentCat = '';
   function filter() {
-    const q = document.getElementById('search').value.toLowerCase().trim();
-    let list = state.catalog.brands;
+    const q = (searchEl?.value || '').toLowerCase().trim();
+    if (clearBtn) clearBtn.hidden = !q;
+    let list = state.catalog.brands || [];
     if (currentCat) list = list.filter(b => b.category_slug === currentCat);
-    if (q) list = list.filter(b => (b.name + ' ' + b.slug + ' ' + b.category_name).toLowerCase().includes(q));
+    if (q) list = list.filter(b => `${b.name || ''} ${b.slug || ''} ${b.category_name || ''}`.toLowerCase().includes(q));
     draw(list);
   }
-  document.getElementById('search').addEventListener('input', filter);
-  document.getElementById('cat-row').addEventListener('click', (e) => {
+  searchEl?.addEventListener('input', filter);
+  clearBtn?.addEventListener('click', () => {
+    if (searchEl) searchEl.value = '';
+    filter();
+    searchEl?.focus();
+  });
+  document.getElementById('cat-row')?.addEventListener('click', (e) => {
     const chip = e.target.closest('.cat-chip');
     if (!chip) return;
     currentCat = chip.dataset.cat;
@@ -748,7 +1010,7 @@ async function openBrand(slug) {
       }).join('');
       return `<div class="product">
         <div class="product-head">
-          <div class="product-img">${p.skus[0]?.image_url ? `<img src="${esc(p.skus[0].image_url)}" alt="">` : '🎮'}</div>
+          <div class="product-img">${p.skus[0]?.image_url ? `<img src="${esc(p.skus[0].image_url)}" alt="">` : ICO.gamepad(24)}</div>
           <div><div class="product-title">${esc(p.name)}</div><div class="product-sub">${esc(p.kind.replace('_',' '))}</div></div>
         </div>
         <div class="sku-list">${skus}</div>
@@ -757,10 +1019,10 @@ async function openBrand(slug) {
     openModal(`
       ${hero}
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-        <div class="product-img" style="width:48px;height:48px">${brand.logo_url ? `<img src="${esc(brand.logo_url)}" alt="">` : '🎮'}</div>
+        <div class="product-img" style="width:48px;height:48px">${brand.logo_url ? `<img src="${esc(brand.logo_url)}" alt="">` : ICO.gamepad(22)}</div>
         <div><div class="product-title" style="font-size:18px">${esc(brand.name)}</div><div class="product-sub">${esc(catLabel(brand.category_slug))}${brand.region ? ' · ' + esc(brand.region) : ''}</div></div>
       </div>
-      ${productsHtml || `<div class="empty"><p>${esc(t('no_products'))}</p></div>`}
+      ${productsHtml || `<div class="empty"><div class="empty-icon">${ICO.pkg(24)}</div><p>${esc(t('no_products'))}</p></div>`}
     `);
     document.querySelectorAll('#modal-body .sku').forEach(el => {
       el.addEventListener('click', () => {
@@ -769,7 +1031,7 @@ async function openBrand(slug) {
       });
     });
   } catch (e) {
-    openModal(`<div class="empty"><div class="emoji">⚠️</div><p>${esc(e.message)}</p></div>`);
+    openModal(`<div class="empty"><div class="empty-icon warn">${ICO.alert(24)}</div><p>${esc(e.message)}</p></div>`);
   }
 }
 
@@ -905,12 +1167,12 @@ function openOrder(brand, product, sku) {
       state.orders = [];
       if (state.route === 'orders') renderOrders(document.getElementById('view'));
       openModal(`
-        <div style="text-align:center;padding:10px 0">
-          <div style="font-size:48px;margin-bottom:8px">🎉</div>
+        <div style="text-align:center;padding:12px 0">
+          <div class="order-success-ico">${ICO.check(32)}</div>
           <div class="product-title" style="font-size:18px">${esc(t('order_placed_title'))}</div>
           <div class="product-sub" style="margin:8px 0 14px">${esc(t('status_label'))}: ${esc(r.status)} · ${esc(money(r.price_usd))}</div>
           <div class="order-meta">${esc(t('order_id_label'))}: ${esc(r.merchant_order_id)}</div>
-          <button class="btn btn-primary" style="margin-top:14px" onclick="closeModal();setRoute('orders')">${esc(t('view_orders'))}</button>
+          <button class="btn btn-primary" style="margin-top:16px" onclick="closeModal();setRoute('orders')">${esc(t('view_orders'))}</button>
         </div>
       `);
     } catch (e) {
@@ -937,10 +1199,22 @@ async function renderOrders(v) {
     const rows = await api('/orders');
     state.orders = rows;
     if (!rows.length) {
-      v.innerHTML = `<div class="empty"><div class="emoji">📦</div><p>${t('no_orders')}</p></div>`;
+      v.innerHTML = `<div class="empty"><div class="empty-icon">${ICO.pkg(26)}</div><p>${t('no_orders')}</p></div>`;
       return;
     }
-    v.innerHTML = rows.map(orderCard).join('');
+    v.innerHTML = `
+      <div class="cat-head" style="margin-bottom:12px">
+        <div class="cat-head-left">
+          <span class="ico-box cyan">${ICO.receipt(18)}</span>
+          <div>
+            <div class="cat-head-title">${esc(t('nav_orders'))}</div>
+            <div class="cat-head-sub">${esc(t('act_orders_s'))}</div>
+          </div>
+        </div>
+        <span class="cat-count-pill">${rows.length}</span>
+      </div>
+      ${rows.map(orderCard).join('')}
+    `;
     v.querySelectorAll('.order-card').forEach(card => {
       card.addEventListener('click', async () => {
         const id = card.dataset.id;
@@ -951,7 +1225,7 @@ async function renderOrders(v) {
       });
     });
   } catch (e) {
-    v.innerHTML = `<div class="empty"><div class="emoji">⚠️</div><p>${esc(e.message)}</p><p style="font-size:11px;margin-top:8px">${esc(t('open_from_tg'))}</p></div>`;
+    v.innerHTML = `<div class="empty"><div class="empty-icon warn">${ICO.alert(24)}</div><p>${esc(e.message)}</p><p style="font-size:11px;margin-top:8px">${esc(t('open_from_tg'))}</p></div>`;
   }
 }
 
@@ -968,7 +1242,7 @@ function orderCard(r) {
       <div class="order-status ${cls}">${esc(status)}</div>
     </div>
     <div class="order-meta">${esc(r.product_name || '')} · ${money(r.price_usd)} · ${new Date(r.created_at).toLocaleString()}</div>
-    ${r.failure_reason ? `<div class="order-meta" style="color:var(--bad);margin-top:4px">⚠️ ${esc(r.failure_reason)}</div>` : ''}
+    ${r.failure_reason ? `<div class="order-meta" style="color:var(--bad);margin-top:4px;display:flex;align-items:center;gap:5px">${ICO.alert(13)}<span>${esc(r.failure_reason)}</span></div>` : ''}
     ${codeHtml}
   </div>`;
 }
@@ -993,7 +1267,7 @@ function showOrderDetail(r) {
 // ---------- Admin ----------
 async function renderAdmin(v) {
   if (!state.isAdmin) {
-    v.innerHTML = `<div class="empty"><div class="emoji">🔒</div><p>${esc(t('admin_required'))}</p></div>`;
+    v.innerHTML = `<div class="empty"><div class="empty-icon">${ICO.lock(26)}</div><p>${esc(t('admin_required'))}</p></div>`;
     return;
   }
   v.innerHTML = '<div class="spinner"></div>';
@@ -1006,34 +1280,37 @@ async function renderAdmin(v) {
     ]);
     const byStatus = (stats.by_status || []).map(s => `${esc(s.status || 'unknown')}: ${s.c}`).join(' · ');
     v.innerHTML = `
-      <div class="admin-hero">
-        <h2>${esc(t('admin_title'))}</h2>
-        <p>${esc(t('admin_sub'))}</p>
+      <div class="admin-hero" style="display:flex;align-items:center;gap:12px">
+        <span class="ico-box" style="width:44px;height:44px">${ICO.shield(22)}</span>
+        <div>
+          <h2>${esc(t('admin_title'))}</h2>
+          <p>${esc(t('admin_sub'))}</p>
+        </div>
       </div>
       <div class="stat-grid">
-        <div class="stat-card"><div class="stat-label">${esc(t('stat_users'))}</div><div class="stat-value">${stats.users}</div></div>
-        <div class="stat-card"><div class="stat-label">${esc(t('stat_orders'))}</div><div class="stat-value">${stats.orders}</div></div>
-        <div class="stat-card"><div class="stat-label">${esc(t('stat_revenue'))}</div><div class="stat-value">${money(stats.revenue_usd)}</div></div>
-        <div class="stat-card"><div class="stat-label">${esc(t('stat_status'))}</div><div class="stat-sub">${byStatus || '—'}</div></div>
+        <div class="stat-card"><div class="stat-label" style="display:flex;align-items:center;gap:5px">${ICO.users(13)}${esc(t('stat_users'))}</div><div class="stat-value">${stats.users}</div></div>
+        <div class="stat-card"><div class="stat-label" style="display:flex;align-items:center;gap:5px">${ICO.receipt(13)}${esc(t('stat_orders'))}</div><div class="stat-value">${stats.orders}</div></div>
+        <div class="stat-card"><div class="stat-label" style="display:flex;align-items:center;gap:5px">${ICO.dollar(13)}${esc(t('stat_revenue'))}</div><div class="stat-value">${money(stats.revenue_usd)}</div></div>
+        <div class="stat-card"><div class="stat-label" style="display:flex;align-items:center;gap:5px">${ICO.chart(13)}${esc(t('stat_status'))}</div><div class="stat-sub">${byStatus || '—'}</div></div>
       </div>
       <div class="admin-card">
-        <div class="admin-card-head"><div class="admin-card-title">${esc(t('admin_topup'))}</div><span class="admin-badge">${esc(t('by_tg_id'))}</span></div>
+        <div class="admin-card-head"><div class="admin-card-title" style="display:flex;align-items:center;gap:7px"><span class="ico-inline">${ICO.wallet(16)}</span>${esc(t('admin_topup'))}</div><span class="admin-badge">${esc(t('by_tg_id'))}</span></div>
         <div class="field"><label>Telegram ID</label><input class="admin-input" id="bal-tid" type="number" placeholder="5494002744" /></div>
         <div class="field"><label>${esc(t('amount_usd'))}</label><input class="admin-input" id="bal-amt" type="number" step="0.01" placeholder="10" /></div>
         <button class="admin-btn admin-btn-primary" id="bal-btn" style="width:100%">${esc(t('add_balance'))}</button>
       </div>
       <div class="admin-card">
-        <div class="admin-card-head"><div class="admin-card-title">${esc(t('admin_prices'))}</div><span class="admin-badge">${esc(t('editable'))}</span></div>
+        <div class="admin-card-head"><div class="admin-card-title" style="display:flex;align-items:center;gap:7px"><span class="ico-inline">${ICO.tag(16)}</span>${esc(t('admin_prices'))}</div><span class="admin-badge">${esc(t('editable'))}</span></div>
         <div id="prod-list" class="admin-list"></div>
       </div>
       <div class="admin-card">
-        <div class="admin-card-head"><div class="admin-card-title">${esc(t('recent_users'))}</div></div>
+        <div class="admin-card-head"><div class="admin-card-title" style="display:flex;align-items:center;gap:7px"><span class="ico-inline">${ICO.users(16)}</span>${esc(t('recent_users'))}</div></div>
         <div class="admin-list">
           ${(users || []).slice(0, 15).map(u => `<div class="admin-item"><span>#${esc(u.telegram_id)} ${esc(u.first_name || '')}</span><span class="meta">@${esc(u.username || '-')}</span></div>`).join('') || `<div class="empty">${esc(t('no_users'))}</div>`}
         </div>
       </div>
       <div class="admin-card">
-        <div class="admin-card-head"><div class="admin-card-title">${esc(t('recent_orders'))}</div></div>
+        <div class="admin-card-head"><div class="admin-card-title" style="display:flex;align-items:center;gap:7px"><span class="ico-inline">${ICO.receipt(16)}</span>${esc(t('recent_orders'))}</div></div>
         ${(orders || []).slice(0, 20).map(orderCard).join('') || `<div class="empty"><p>${esc(t('no_orders_short'))}</p></div>`}
       </div>
     `;
@@ -1096,7 +1373,7 @@ async function renderAdmin(v) {
       });
     });
   } catch (e) {
-    v.innerHTML = `<div class="empty"><div class="emoji">⚠️</div><p>${esc(e.message)}</p></div>`;
+    v.innerHTML = `<div class="empty"><div class="empty-icon warn">${ICO.alert(24)}</div><p>${esc(e.message)}</p></div>`;
   }
 }
 
@@ -1168,7 +1445,7 @@ function openTopup() {
     <div class="product-title" style="font-size:18px;margin-bottom:4px">${esc(t('topup_title'))}</div>
     <div class="product-sub" style="margin-bottom:14px">${esc(t('topup_sub'))}</div>
     <button type="button" class="topup-method-btn" id="topup-atm-btn">
-      <div class="topup-method-icon">🏧</div>
+      <div class="topup-method-icon">${ICO.card(22)}</div>
       <div>
         <div class="topup-method-title">${esc(t('topup_atm_title'))}</div>
         <div class="topup-method-sub">${esc(t('topup_atm_sub'))}</div>
@@ -1311,18 +1588,18 @@ async function renderProfile(v) {
       <button class="btn btn-primary" style="margin-top:14px" onclick="openTopup()">${esc(t('topup_btn'))}</button>
     </div>
     <div class="section">
-      <div class="section-title" style="margin-bottom:8px">🌐 ${esc(t('language'))}</div>
+      <div class="section-title" style="margin-bottom:8px"><span class="ico-inline">${ICO.globe(17)}</span>${esc(t('language'))}</div>
       <div class="profile-lang-row">
-        <button type="button" class="lang-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">🇺🇿 O'zbek</button>
-        <button type="button" class="lang-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">🇷🇺 Русский</button>
-        <button type="button" class="lang-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">🇬🇧 English</button>
+        <button type="button" class="lang-btn ${state.lang === 'uz' ? 'active' : ''}" data-lang="uz">UZ · O'zbek</button>
+        <button type="button" class="lang-btn ${state.lang === 'ru' ? 'active' : ''}" data-lang="ru">RU · Русский</button>
+        <button type="button" class="lang-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en">EN · English</button>
       </div>
     </div>
     <div class="section">
       <div class="profile-links">
         <button type="button" class="profile-link-row profile-link-btn" onclick="openOnlineChat()">
           <div class="profile-link-left">
-            <div class="profile-link-icon">🗨️</div>
+            <div class="profile-link-icon ico-box good">${ICO.chat(18)}</div>
             <div>
               <div class="profile-link-title">${esc(t('online_chat'))}</div>
               <div class="profile-link-sub">${esc(t('online_chat_sub'))}</div>
@@ -1332,7 +1609,7 @@ async function renderProfile(v) {
         </button>
         <a href="https://zenvoria.uz" target="_blank" rel="noopener noreferrer" class="profile-link-row" id="profile-website-link">
           <div class="profile-link-left">
-            <div class="profile-link-icon">🌐</div>
+            <div class="profile-link-icon ico-box cyan">${ICO.globe(18)}</div>
             <div>
               <div class="profile-link-title">${esc(t('our_website'))}</div>
               <div class="profile-link-sub">zenvoria.uz</div>
@@ -1342,7 +1619,7 @@ async function renderProfile(v) {
         </a>
         <a href="https://t.me/Aziz_Ravshanoff" target="_blank" rel="noopener noreferrer" class="profile-link-row" id="profile-operator-link">
           <div class="profile-link-left">
-            <div class="profile-link-icon">💬</div>
+            <div class="profile-link-icon ico-box">${ICO.send(17)}</div>
             <div>
               <div class="profile-link-title">${esc(t('contact_operator'))}</div>
               <div class="profile-link-sub">@Aziz_Ravshanoff</div>
@@ -1353,7 +1630,7 @@ async function renderProfile(v) {
       </div>
     </div>
     <div class="section">
-      <div class="section-title" style="margin-bottom:10px">${esc(t('about_title'))}</div>
+      <div class="section-title" style="margin-bottom:10px"><span class="ico-inline">${ICO.info(17)}</span>${esc(t('about_title'))}</div>
       <div class="product" style="font-size:13px;color:var(--muted);line-height:1.6">
         ${esc(t('about_text'))}
       </div>
@@ -1399,7 +1676,7 @@ function renderChatMessages(listEl, messages) {
   if (!listEl) return;
   const nearBottom = (listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight) < 80;
   if (!messages || !messages.length) {
-    listEl.innerHTML = `<div class="chat-empty"><div class="emoji">💬</div><div>${esc(t('chat_empty'))}</div></div>`;
+    listEl.innerHTML = `<div class="chat-empty"><div class="empty-icon">${ICO.chat(24)}</div><div>${esc(t('chat_empty'))}</div></div>`;
     return;
   }
   listEl.innerHTML = messages.map((m) => {
@@ -1423,11 +1700,14 @@ async function openOnlineChat() {
   stopChatPolling();
   openModal(`
     <div class="chat-head">
-      <div class="chat-title-wrap">
-        <div class="chat-title">💬 ${esc(t('chat_title'))}</div>
-        <div class="chat-sub">${esc(t('chat_sub'))}</div>
+      <div class="chat-title-wrap" style="display:flex;align-items:center;gap:10px">
+        <span class="ico-box good">${ICO.chat(18)}</span>
+        <div>
+          <div class="chat-title">${esc(t('chat_title'))}</div>
+          <div class="chat-sub">${esc(t('chat_sub'))}</div>
+        </div>
       </div>
-      <button type="button" class="chat-refresh-btn" id="chat-refresh-btn" aria-label="${esc(t('chat_refresh'))}" title="${esc(t('chat_refresh'))}">↻</button>
+      <button type="button" class="chat-refresh-btn" id="chat-refresh-btn" aria-label="${esc(t('chat_refresh'))}" title="${esc(t('chat_refresh'))}">${ICO.refresh(16)}</button>
     </div>
     <div class="chat-box">
       <div class="chat-list" id="chat-list">
@@ -1454,7 +1734,7 @@ async function openOnlineChat() {
       renderChatMessages(listEl, r.messages || []);
     } catch (e) {
       if (listEl && !listEl.dataset.initialized) {
-        listEl.innerHTML = `<div class="chat-empty"><div class="emoji">⚠️</div><div>${esc(e.message)}</div></div>`;
+        listEl.innerHTML = `<div class="chat-empty"><div class="empty-icon warn">${ICO.alert(22)}</div><div>${esc(e.message)}</div></div>`;
       }
     }
   };
@@ -1516,14 +1796,19 @@ async function openOnlineChat() {
 function initUser() {
   const initData = getInitData();
   const u = window.Telegram?.WebApp?.initDataUnsafe?.user || parseUserFromInitData(initData);
+  const nameEl = document.getElementById('topbar-name');
+  const av = document.getElementById('user-avatar');
   if (u) {
     state.user = u;
-    const av = document.getElementById('user-avatar');
-    if (u.photo_url) av.innerHTML = `<img src="${esc(u.photo_url)}" alt="">`;
-    else av.textContent = (u.first_name || 'U')[0];
+    if (av) {
+      if (u.photo_url) av.innerHTML = `<img src="${esc(u.photo_url)}" alt="">`;
+      else av.textContent = (u.first_name || 'U')[0];
+    }
+    if (nameEl) nameEl.textContent = u.username || u.first_name || 'Zenvoria';
   } else {
     state.user = { id: 1, first_name: 'Dev', username: 'dev' };
-    document.getElementById('user-avatar').textContent = 'D';
+    if (av) av.textContent = 'D';
+    if (nameEl) nameEl.textContent = 'Dev';
   }
   state.initData = initData;
 }
@@ -1542,7 +1827,24 @@ async function loadWallet() {
   try {
     const b = await api('/balance');
     const chip = document.getElementById('balance');
-    if (chip) { chip.textContent = money(b.balance_usd); chip.hidden = false; }
+    if (chip) chip.textContent = money(b.balance_usd);
+    const homeBal = document.getElementById('home-balance');
+    if (homeBal) homeBal.textContent = money(b.balance_usd);
+  } catch {}
+}
+
+async function loadOrdersBadge() {
+  try {
+    const rows = await api('/orders');
+    const badge = document.getElementById('orders-badge');
+    if (!badge) return;
+    const count = Array.isArray(rows) ? rows.length : 0;
+    if (count > 0) {
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
   } catch {}
 }
 
@@ -1555,36 +1857,46 @@ async function checkAdmin() {
   } catch { state.isAdmin = false; }
 }
 
-// ---------- December Snowfall ----------
+// ---------- Silky Layered Snowfall ----------
 function initSnow() {
   const layer = document.getElementById('snow-layer');
   const toggleBtn = document.getElementById('snow-toggle');
   if (!layer) return;
 
-  const symbols = ['❄', '❅', '✻', '✶', '*'];
-  const count = 34;
+  const count = 42;
   const frag = document.createDocumentFragment();
   for (let i = 0; i < count; i++) {
     const el = document.createElement('span');
-    const isDot = i % 3 === 0;
-    const size = isDot ? (3 + Math.random() * 4.5) : (10 + Math.random() * 11);
+    const mode = i % 6 === 0 ? 'svg' : (i % 2 === 0 ? 'orb' : 'far');
     const left = Math.random() * 100;
-    const duration = 8 + Math.random() * 11;
+    const duration = mode === 'far' ? (13 + Math.random() * 12) : (mode === 'orb' ? (9 + Math.random() * 9) : (10 + Math.random() * 10));
     const delay = -Math.random() * duration;
-    const sway = (Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 28);
-    const opacity = isDot ? (0.4 + Math.random() * 0.45) : (0.5 + Math.random() * 0.45);
-    el.className = isDot ? 'snowflake dot' : 'snowflake';
+    const sway = (Math.random() > 0.5 ? 1 : -1) * (12 + Math.random() * 26);
+
     el.style.left = `${left.toFixed(2)}%`;
     el.style.animationDuration = `${duration.toFixed(2)}s`;
     el.style.animationDelay = `${delay.toFixed(2)}s`;
     el.style.setProperty('--sway', `${sway.toFixed(1)}px`);
-    el.style.opacity = opacity.toFixed(2);
-    if (isDot) {
+
+    if (mode === 'svg') {
+      const size = 9 + Math.random() * 6;
+      el.className = 'snowflake';
       el.style.width = `${size.toFixed(1)}px`;
       el.style.height = `${size.toFixed(1)}px`;
+      el.style.opacity = (0.38 + Math.random() * 0.34).toFixed(2);
+      el.innerHTML = ICO.flake(Math.round(size));
+    } else if (mode === 'orb') {
+      const size = 3.5 + Math.random() * 4.5;
+      el.className = 'snowflake orb';
+      el.style.width = `${size.toFixed(1)}px`;
+      el.style.height = `${size.toFixed(1)}px`;
+      el.style.opacity = (0.32 + Math.random() * 0.36).toFixed(2);
     } else {
-      el.style.fontSize = `${size.toFixed(1)}px`;
-      el.textContent = symbols[i % symbols.length];
+      const size = 1.8 + Math.random() * 2.2;
+      el.className = 'snowflake far';
+      el.style.width = `${size.toFixed(1)}px`;
+      el.style.height = `${size.toFixed(1)}px`;
+      el.style.opacity = (0.18 + Math.random() * 0.28).toFixed(2);
     }
     frag.appendChild(el);
   }
@@ -1616,13 +1928,51 @@ function initSnow() {
   }
 }
 
-initUser();
-applyStaticLang();
-initSnow();
-checkAdmin();
-loadWallet();
-syncLangFromServer();
-render();
+// ---------- Launch Splash ("Zenvoria Poisk") ----------
+function hideSplash() {
+  const sp = document.getElementById('splash');
+  if (!sp || sp.classList.contains('hide')) return;
+  const txt = document.getElementById('splash-text');
+  if (txt) txt.textContent = t('splash_ready');
+  setTimeout(() => {
+    sp.classList.add('hide');
+    setTimeout(() => sp.remove(), 520);
+  }, 180);
+}
+
+async function bootApp() {
+  const startedAt = Date.now();
+  const txt = document.getElementById('splash-text');
+  if (txt) txt.textContent = t('splash_searching');
+
+  const safetyTimer = setTimeout(hideSplash, 2600);
+  initUser();
+  applyStaticLang();
+  initSnow();
+
+  const tasks = [
+    checkAdmin(),
+    loadWallet(),
+    loadOrdersBadge(),
+    syncLangFromServer(),
+    (async () => {
+      try {
+        if (txt) setTimeout(() => { if (txt && !document.getElementById('splash')?.classList.contains('hide')) txt.textContent = t('splash_loading'); }, 450);
+        state.catalog = await api('/catalog');
+      } catch {}
+    })(),
+  ];
+
+  await Promise.allSettled(tasks);
+  render();
+
+  const elapsed = Date.now() - startedAt;
+  const minDelay = 1150;
+  clearTimeout(safetyTimer);
+  setTimeout(hideSplash, Math.max(0, minDelay - elapsed));
+}
+
+bootApp();
 
 // expose for inline handlers
 window.setRoute = setRoute;
