@@ -40,9 +40,118 @@ function adminMenuKeyboard(lang) {
       Markup.button.callback(t(lang, 'admin_btn_broadcast'), 'adm_broadcast'),
     ],
     [
+      Markup.button.callback(lang === 'ru' ? '🎁 Промокоды' : lang === 'en' ? '🎁 Promocodes' : '🎁 Promokodlar', 'adm_promos'),
       Markup.button.callback(t(lang, 'btn_lang'), 'adm_lang'),
     ],
   ]);
+}
+
+function formatPromoRemaining(expiresAt) {
+  const expMs = new Date(expiresAt || 0).getTime();
+  const sec = Math.max(0, Math.floor((expMs - Date.now()) / 1000));
+  if (sec <= 0) return '00:00:00';
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const pad = (x) => String(x).padStart(2, '0');
+  return d > 0 ? `${d}k ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+async function showPromosHome(ctx) {
+  if (db.isMongoConnected()) await db.syncFromMongo({ force: true });
+  const lang = getLang(ctx);
+  const promos = db.getAllPromos();
+  const lines = [
+    lang === 'ru' ? '🎁 Промокоды' : lang === 'en' ? '🎁 Promocodes' : '🎁 Promokodlar bo\'limi',
+    '',
+  ];
+  if (!promos.length) {
+    lines.push(
+      lang === 'ru' ? 'Пока нет промокодов.' : lang === 'en' ? 'No promocodes yet.' : "Hozircha promokodlar yo'q."
+    );
+  } else {
+    for (const p of promos.slice(0, 12)) {
+      const status = p.expired ? '⌛ Muddati tugagan' : (p.active ? '🟢 Faol' : '⏸ To\'xtatilgan');
+      const rem = p.expired ? '' : ` • ⏱ ${formatPromoRemaining(p.expires_at)}`;
+      const lim = p.max_uses > 0 ? `${p.used_count}/${p.max_uses}` : `${p.used_count}/∞`;
+      lines.push(`• ${p.code} (-${p.discount_percent}%) — ${status}${rem} • ${lim}`);
+    }
+  }
+  lines.push(
+    '',
+    lang === 'ru'
+      ? 'Быстрая команда: /promocode КОД % МИНУТЫ [ЛИМИТ]\nПример: /promocode VIP15 15 60 50'
+      : lang === 'en'
+      ? 'Quick command: /promocode CODE % MINUTES [MAX_USES]\nExample: /promocode VIP15 15 60 50'
+      : "Tezkor buyruq: /promocode KOD % DAQIQA [LIMIT]\nMasalan: /promocode VIP15 15 60 50"
+  );
+
+  const kb = [
+    [Markup.button.callback(lang === 'ru' ? '➕ Новый промокод' : lang === 'en' ? '➕ New promo' : '➕ Yangi promokod', 'promo_new')],
+  ];
+  for (const p of promos.slice(0, 8)) {
+    kb.push([
+      Markup.button.callback(`${p.active ? '⏸' : '▶️'} ${p.code} (-${p.discount_percent}%)`, `promo_tog:${p.code}`),
+      Markup.button.callback('🗑', `promo_del:${p.code}`),
+    ]);
+  }
+  kb.push([Markup.button.callback(t(lang, 'admin_btn_back'), 'adm_home')]);
+  await ctx.reply(lines.join('\n'), Markup.inlineKeyboard(kb));
+}
+
+function promoDurationKeyboard() {
+  return Markup.inlineKeyboard([
+    [
+      Markup.button.callback('15 daq', 'promo_dur:15'),
+      Markup.button.callback('1 soat', 'promo_dur:60'),
+      Markup.button.callback('6 soat', 'promo_dur:360'),
+    ],
+    [
+      Markup.button.callback('1 kun', 'promo_dur:1440'),
+      Markup.button.callback('3 kun', 'promo_dur:4320'),
+      Markup.button.callback('7 kun', 'promo_dur:10080'),
+    ],
+    [Markup.button.callback('❌ Bekor qilish', 'adm_promos')],
+  ]);
+}
+
+async function finalizePromoCreate(ctx, { code, discount_percent, duration_minutes, max_uses = 0 }) {
+  const cleanCode = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  if (cleanCode.length < 2 || cleanCode.length > 32) {
+    return ctx.reply("❌ Kod 2–32 ta harf/raqamdan iborat bo'lishi kerak.");
+  }
+  const disc = Math.round(Number(discount_percent));
+  if (!Number.isFinite(disc) || disc < 1 || disc > 90) {
+    return ctx.reply("❌ Chegirma 1% dan 90% gacha bo'lishi kerak.");
+  }
+  const mins = Number(duration_minutes);
+  if (!Number.isFinite(mins) || mins < 1 || mins > 525600) {
+    return ctx.reply("❌ Vaqt kamida 1 daqiqa bo'lishi kerak.");
+  }
+  const maxU = Number.isFinite(Number(max_uses)) ? Math.max(0, Math.floor(Number(max_uses))) : 0;
+  const expires_at = new Date(Date.now() + mins * 60 * 1000).toISOString();
+  if (!db.isMongoConnected() && process.env.MONGODB_URI) {
+    await db.initMongo();
+  }
+  const saved = db.savePromo({
+    code: cleanCode,
+    discount_percent: disc,
+    expires_at,
+    max_uses: maxU,
+    created_by: ctx.from.id,
+    active: true,
+  });
+  await db.flushWrites();
+  adminSessions.delete(ctx.from.id);
+  const limText = maxU > 0 ? `${maxU} marta` : 'Cheksiz';
+  await ctx.reply(
+    `✅ Promokod yaratildi!\n\n🎁 Kod: ${saved.code}\n💸 Chegirma: -${saved.discount_percent}%\n⏱ Muddat: ${formatPromoRemaining(saved.expires_at)} (${mins} daqiqa)\n👥 Limit: ${limText}\n\nBarcha xizmatlarga amal qiladi. Vaqti tugagach avtomatik o'chadi.`,
+    Markup.inlineKeyboard([
+      [Markup.button.callback('🎁 Promokodlar ro\'yxati', 'adm_promos')],
+      [Markup.button.callback(t(getLang(ctx), 'admin_btn_back'), 'adm_home')],
+    ])
+  );
 }
 
 async function findCatalog() {
@@ -563,6 +672,105 @@ function attachAdminHandlers(bot, { isDedicated = false } = {}) {
     await ctx.reply(t(getLang(ctx), 'admin_broadcast_prompt'));
   });
 
+  // ---- Promocodes (/promocode & inline manager) ----
+  const handlePromocodeCommand = async (ctx) => {
+    if (!isAdminCtx(ctx)) return ctx.reply(t(getLang(ctx), 'forbidden'));
+    const rawArgs = (ctx.message.text || '').replace(/^\/(?:promocode|promocodes|promo)\s*/i, '').trim();
+    if (!rawArgs) {
+      return showPromosHome(ctx);
+    }
+    const parts = rawArgs.split(/\s+/);
+    if (parts.length < 3) {
+      return ctx.reply(
+        "Format: /promocode KOD % DAQIQA [LIMIT]\nMasalan: /promocode VIP15 15 60 50\nYoki shunchaki /promocode deb yozing."
+      );
+    }
+    const [code, disc, mins, maxUses] = parts;
+    return finalizePromoCreate(ctx, {
+      code,
+      discount_percent: Number(disc),
+      duration_minutes: Number(mins),
+      max_uses: maxUses != null ? Number(maxUses) : 0,
+    });
+  };
+  bot.command('promocode', handlePromocodeCommand);
+  bot.command('promocodes', handlePromocodeCommand);
+  bot.command('promo', handlePromocodeCommand);
+
+  bot.action('adm_promos', async (ctx) => {
+    if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
+    adminSessions.delete(ctx.from.id);
+    await ctx.answerCbQuery();
+    await showPromosHome(ctx);
+  });
+
+  bot.action('promo_new', async (ctx) => {
+    if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
+    adminSessions.set(ctx.from.id, { mode: 'promo_code' });
+    await ctx.answerCbQuery();
+    await ctx.reply(
+      "🎁 Yangi promokod nomini yozing (masalan: ZENVORIA15)\n\nBekor qilish: /cancel"
+    );
+  });
+
+  bot.action(/^promo_dur:(\d+)$/, async (ctx) => {
+    if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
+    const session = adminSessions.get(ctx.from.id);
+    if (!session || !session.promoCode || !session.promoDisc) {
+      await ctx.answerCbQuery('Avval /promocode bosib boshlang', { show_alert: true });
+      return;
+    }
+    const mins = Number(ctx.match[1]);
+    adminSessions.set(ctx.from.id, { ...session, mode: 'promo_max', promoMins: mins });
+    await ctx.answerCbQuery();
+    await ctx.reply(
+      `⏱ Muddat tanlandi: ${mins} daqiqa.\n\nNechta mijoz ishlata olsin? Raqam yozing (cheksiz uchun 0) yoki tugmani bosing:`,
+      Markup.inlineKeyboard([
+        [Markup.button.callback('♾ Cheksiz (0)', 'promo_max:0')],
+        [
+          Markup.button.callback('10 ta', 'promo_max:10'),
+          Markup.button.callback('50 ta', 'promo_max:50'),
+          Markup.button.callback('100 ta', 'promo_max:100'),
+        ],
+      ])
+    );
+  });
+
+  bot.action(/^promo_max:(\d+)$/, async (ctx) => {
+    if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
+    const session = adminSessions.get(ctx.from.id);
+    if (!session || !session.promoCode || !session.promoDisc || !session.promoMins) {
+      await ctx.answerCbQuery('Avval /promocode bosib boshlang', { show_alert: true });
+      return;
+    }
+    await ctx.answerCbQuery();
+    await finalizePromoCreate(ctx, {
+      code: session.promoCode,
+      discount_percent: session.promoDisc,
+      duration_minutes: session.promoMins,
+      max_uses: Number(ctx.match[1]),
+    });
+  });
+
+  bot.action(/^promo_tog:([A-Z0-9_-]+)$/i, async (ctx) => {
+    if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
+    if (!db.isMongoConnected() && process.env.MONGODB_URI) await db.initMongo();
+    const updated = db.togglePromo(ctx.match[1]);
+    await db.flushWrites();
+    if (!updated) return ctx.answerCbQuery('Topilmadi', { show_alert: true });
+    await ctx.answerCbQuery(updated.active ? 'Faollashtirildi' : "To'xtatildi");
+    await showPromosHome(ctx);
+  });
+
+  bot.action(/^promo_del:([A-Z0-9_-]+)$/i, async (ctx) => {
+    if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
+    if (!db.isMongoConnected() && process.env.MONGODB_URI) await db.initMongo();
+    db.deletePromo(ctx.match[1]);
+    await db.flushWrites();
+    await ctx.answerCbQuery("O'chirildi");
+    await showPromosHome(ctx);
+  });
+
   bot.action(/^chat_reply:(\d+)$/, async (ctx) => {
     if (!isAdminCtx(ctx)) return ctx.answerCbQuery('Not allowed', { show_alert: true });
     const targetUserId = Number(ctx.match[1]);
@@ -642,6 +850,56 @@ function attachAdminHandlers(bot, { isDedicated = false } = {}) {
           [Markup.button.callback(t(lang, 'admin_btn_back'), `pbr:${session.brandId}`)],
         ])
       );
+    }
+
+    if (session.mode === 'promo_code') {
+      const code = text.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (code.length < 2 || code.length > 32) {
+        return ctx.reply("❌ Kod 2–32 ta harf/raqamdan iborat bo'lsin (masalan: SALE15):");
+      }
+      adminSessions.set(ctx.from.id, { mode: 'promo_disc', promoCode: code });
+      return ctx.reply(`🎁 Kod: ${code}\n\nNecha foiz chegirma (%) bo'lsin? (1–90):`);
+    }
+
+    if (session.mode === 'promo_disc') {
+      const disc = Math.round(Number(text.replace(/[^0-9.]/g, '')));
+      if (!Number.isFinite(disc) || disc < 1 || disc > 90) {
+        return ctx.reply("❌ 1 dan 90 gacha son kiriting (masalan: 15):");
+      }
+      adminSessions.set(ctx.from.id, { mode: 'promo_dur', promoCode: session.promoCode, promoDisc: disc });
+      return ctx.reply(
+        `💸 Chegirma: -${disc}%\n\nAmal qilish muddatini tanlang yoki daqiqa sonini yozing (masalan: 120):`,
+        promoDurationKeyboard()
+      );
+    }
+
+    if (session.mode === 'promo_dur') {
+      const mins = Number(text.replace(/[^0-9.]/g, ''));
+      if (!Number.isFinite(mins) || mins < 1 || mins > 525600) {
+        return ctx.reply("❌ Kamida 1 daqiqa kiriting (masalan: 60):");
+      }
+      adminSessions.set(ctx.from.id, { mode: 'promo_max', promoCode: session.promoCode, promoDisc: session.promoDisc, promoMins: mins });
+      return ctx.reply(
+        `⏱ Muddat: ${mins} daqiqa.\n\nNechta mijoz ishlata olsin? Raqam yozing (cheksiz uchun 0):`,
+        Markup.inlineKeyboard([
+          [Markup.button.callback('♾ Cheksiz (0)', 'promo_max:0')],
+          [
+            Markup.button.callback('10 ta', 'promo_max:10'),
+            Markup.button.callback('50 ta', 'promo_max:50'),
+            Markup.button.callback('100 ta', 'promo_max:100'),
+          ],
+        ])
+      );
+    }
+
+    if (session.mode === 'promo_max') {
+      const maxU = Math.max(0, Math.floor(Number(text.replace(/[^0-9]/g, '')) || 0));
+      return finalizePromoCreate(ctx, {
+        code: session.promoCode,
+        discount_percent: session.promoDisc,
+        duration_minutes: session.promoMins,
+        max_uses: maxU,
+      });
     }
     return next();
   });

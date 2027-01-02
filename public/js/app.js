@@ -28,7 +28,9 @@ const ICO = {
   check: (s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>`,
   refresh: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>`,
   info: (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>`,
-  flake: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"/></svg>`,
+  flake: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1"/><path d="M12 5.5 9.8 3.6M12 5.5l2.2-1.9M12 18.5l-2.2 1.9M12 18.5l2.2 1.9"/></svg>`,
+  chevronLeft: (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
+  clock: (s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
 };
 
 // ---------- i18n (UZ / RU / EN) ----------
@@ -197,6 +199,40 @@ const I18N = {
     splash_searching: "Zenvoria poisk...",
     splash_loading: "Katalog yuklanmoqda...",
     splash_ready: "Tayyor!",
+    act_promo: "Promokod",
+    act_promo_s: "Chegirma va bonuslar",
+    select_pack: "Paketni tanlang",
+    promo_title: "Promokod",
+    promo_sub: "Kodni kiriting — barcha xizmatlarga chegirma beriladi",
+    promo_ph: "Masalan: ZENVORIA10",
+    promo_apply: "Qo'llash",
+    promo_remove: "O'chirish",
+    promo_active: "Faol promokod",
+    promo_expired: "Promokod muddati tugagan",
+    promo_applied_toast: "Promokod qo'llandi",
+    promo_removed_toast: "Promokod o'chirildi",
+    promo_left: "Qolgan vaqt",
+    promo_off: "chegirma",
+    steam_login_label: "Steam login (o'yindagi nik / login)",
+    steam_login_ph: "Steam loginingizni kiriting",
+    steam_profit_note: "Xizmat haqi bilan yakuniy narx",
+    total_to_pay: "To'lov summasi",
+    admin_promos: "Promokodlar",
+    admin_promos_sub: "Barcha xizmatlarga amal qiluvchi chegirmalar",
+    admin_pricing: "Steam va Valyuta sozlamalari",
+    promo_code_label: "Promokod nomi",
+    promo_disc_label: "Chegirma (%)",
+    promo_dur_label: "Amal qilish muddati",
+    promo_max_label: "Max ishlatish (0 = cheksiz)",
+    promo_create: "Promokod yaratish",
+    promo_created: "Promokod yaratildi",
+    promo_deleted: "Promokod o'chirildi",
+    promo_empty: "Hozircha promokodlar yo'q",
+    promo_status_on: "Faol",
+    promo_status_off: "To'xtatilgan",
+    promo_status_exp: "Muddati tugagan",
+    pricing_saved: "Narx sozlamalari saqlandi",
+    save_settings: "Sozlamalarni saqlash",
   },
   ru: {
     brand_sub: "GAME • TOP-UP • SERVICE",
@@ -361,6 +397,40 @@ const I18N = {
     splash_searching: "Zenvoria поиск...",
     splash_loading: "Загрузка каталога...",
     splash_ready: "Готово!",
+    act_promo: "Промокод",
+    act_promo_s: "Скидки и бонусы",
+    select_pack: "Выберите пакет",
+    promo_title: "Промокод",
+    promo_sub: "Введите код — скидка действует на все услуги",
+    promo_ph: "Например: ZENVORIA10",
+    promo_apply: "Применить",
+    promo_remove: "Удалить",
+    promo_active: "Активный промокод",
+    promo_expired: "Срок промокода истёк",
+    promo_applied_toast: "Промокод применён",
+    promo_removed_toast: "Промокод удалён",
+    promo_left: "Осталось",
+    promo_off: "скидка",
+    steam_login_label: "Логин Steam (ник в Steam)",
+    steam_login_ph: "Введите логин Steam",
+    steam_profit_note: "Итоговая цена с учётом комиссии",
+    total_to_pay: "К оплате",
+    admin_promos: "Промокоды",
+    admin_promos_sub: "Скидки на все услуги на заданное время",
+    admin_pricing: "Настройки Steam и курса",
+    promo_code_label: "Код промокода",
+    promo_disc_label: "Скидка (%)",
+    promo_dur_label: "Срок действия",
+    promo_max_label: "Лимит (0 = без лимита)",
+    promo_create: "Создать промокод",
+    promo_created: "Промокод создан",
+    promo_deleted: "Промокод удалён",
+    promo_empty: "Промокодов пока нет",
+    promo_status_on: "Активен",
+    promo_status_off: "На паузе",
+    promo_status_exp: "Истёк",
+    pricing_saved: "Настройки цен сохранены",
+    save_settings: "Сохранить настройки",
   },
   en: {
     brand_sub: "GAME • TOP-UP • SERVICE",
@@ -525,6 +595,40 @@ const I18N = {
     splash_searching: "Zenvoria search...",
     splash_loading: "Loading catalog...",
     splash_ready: "Ready!",
+    act_promo: "Promocode",
+    act_promo_s: "Discounts & bonuses",
+    select_pack: "Choose package",
+    promo_title: "Promocode",
+    promo_sub: "Enter a code for instant discount on all services",
+    promo_ph: "e.g. ZENVORIA10",
+    promo_apply: "Apply",
+    promo_remove: "Remove",
+    promo_active: "Active promo",
+    promo_expired: "Promocode expired",
+    promo_applied_toast: "Promocode applied",
+    promo_removed_toast: "Promocode removed",
+    promo_left: "Time left",
+    promo_off: "off",
+    steam_login_label: "Steam login (account name)",
+    steam_login_ph: "Enter your Steam login",
+    steam_profit_note: "Final price including service fee",
+    total_to_pay: "Total to pay",
+    admin_promos: "Promocodes",
+    admin_promos_sub: "Time-limited discounts for all services",
+    admin_pricing: "Steam & Rate settings",
+    promo_code_label: "Promo code",
+    promo_disc_label: "Discount (%)",
+    promo_dur_label: "Duration",
+    promo_max_label: "Max uses (0 = unlimited)",
+    promo_create: "Create promo",
+    promo_created: "Promo created",
+    promo_deleted: "Promo deleted",
+    promo_empty: "No promocodes yet",
+    promo_status_on: "Active",
+    promo_status_off: "Paused",
+    promo_status_exp: "Expired",
+    pricing_saved: "Pricing settings saved",
+    save_settings: "Save settings",
   },
 };
 
@@ -547,11 +651,16 @@ const state = {
   user: null,
   initData: tg?.initData || '',
   route: 'home',
+  prevRoute: 'home',
   lang: detectInitialLang(),
   catalog: null,
   brands: [],
   orders: [],
   isAdmin: false,
+  pricing: { usd_rate: UZS_RATE, steam_markup_percent: 4, steam_min_profit_uzs: 3000 },
+  promo: null, // { code, discount_percent, expires_at }
+  currentBrand: null,
+  brandProductIdx: 0,
 };
 
 function t(key) {
@@ -664,8 +773,118 @@ async function api(path, opts = {}, _retried = false) {
   return data;
 }
 
-// ---------- Utils ----------
-function money(v) { return Math.round(Number(v) * UZS_RATE).toLocaleString('uz-UZ') + ' ' + t('som'); }
+// ---------- Utils & Pricing / Promo ----------
+function getRate() {
+  return Number(state.pricing?.usd_rate) || UZS_RATE;
+}
+function fmtUzs(n) {
+  return Math.round(Number(n) || 0).toLocaleString('uz-UZ') + ' ' + t('som');
+}
+function money(v) { return Math.round(Number(v) * getRate()).toLocaleString('uz-UZ') + ' ' + t('som'); }
+function isSteamSlug(slug) {
+  const s = String(slug || '').toLowerCase();
+  return s === 'steam' || s.startsWith('steam-wallet') || s.startsWith('steam');
+}
+function calcSteamUzs(baseUsd) {
+  const rate = getRate();
+  const baseUzs = Number(baseUsd) * rate;
+  if (!Number.isFinite(baseUzs) || baseUzs <= 0) return 0;
+  const pct = Number(state.pricing?.steam_markup_percent ?? 4);
+  const minProfit = Number(state.pricing?.steam_min_profit_uzs ?? 3000);
+  const profit = Math.max(minProfit, Math.round(baseUzs * (pct / 100)));
+  return Math.round(baseUzs + profit);
+}
+function getActivePromo() {
+  if (!state.promo || !state.promo.code || !state.promo.expires_at) return null;
+  const expMs = new Date(state.promo.expires_at).getTime();
+  if (!expMs || expMs <= Date.now()) return null;
+  return state.promo;
+}
+function applyPromoDiscount(uzs) {
+  const p = getActivePromo();
+  const orig = Math.max(0, Math.round(Number(uzs) || 0));
+  if (!p) return { orig, final: orig, discount: 0, promo: null };
+  const final = Math.max(0, Math.round(orig * (1 - Number(p.discount_percent) / 100)));
+  return { orig, final, discount: Number(p.discount_percent), promo: p };
+}
+function formatCountdown(expiresAtIso) {
+  const expMs = new Date(expiresAtIso || 0).getTime();
+  const sec = Math.max(0, Math.floor((expMs - Date.now()) / 1000));
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const pad = (x) => String(x).padStart(2, '0');
+  if (d > 0) return `${d}k ${pad(h)}:${pad(m)}:${pad(s)}`;
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+function savePromoLocal(p) {
+  state.promo = p;
+  try {
+    if (p) localStorage.setItem('zenvoria_promo', JSON.stringify(p));
+    else localStorage.removeItem('zenvoria_promo');
+  } catch {}
+}
+function clearPromo(notifyExpired = false) {
+  const had = !!state.promo;
+  savePromoLocal(null);
+  if (notifyExpired && had) toast(t('promo_expired'));
+  document.querySelectorAll('.promo-timer[data-exp]').forEach(el => {
+    const strip = el.closest('.promo-strip');
+    if (strip) strip.remove();
+  });
+}
+async function loadConfig() {
+  try {
+    const cfg = await api('/config');
+    if (cfg && cfg.usd_rate) state.pricing = cfg;
+  } catch {}
+}
+async function validateAndSavePromo(code, silent = false) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean) throw new Error(t('promo_ph'));
+  const res = await api('/promo/validate', { method: 'POST', body: JSON.stringify({ code: clean }) });
+  const saved = { code: res.code, discount_percent: res.discount_percent, expires_at: res.expires_at };
+  savePromoLocal(saved);
+  if (!silent) toast(`${t('promo_applied_toast')}: -${saved.discount_percent}%`);
+  return saved;
+}
+async function loadSavedPromo() {
+  try {
+    const raw = localStorage.getItem('zenvoria_promo');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.code) return;
+    if (new Date(parsed.expires_at || 0).getTime() <= Date.now()) {
+      clearPromo(false);
+      return;
+    }
+    await validateAndSavePromo(parsed.code, true);
+  } catch {
+    clearPromo(false);
+  }
+}
+function startPromoTicker() {
+  if (window._promoTicker) clearInterval(window._promoTicker);
+  window._promoTicker = setInterval(() => {
+    const p = state.promo;
+    if (p && new Date(p.expires_at || 0).getTime() <= Date.now()) {
+      clearPromo(true);
+      if (state.route === 'brand' && state.currentBrand) renderBrandPage(document.getElementById('view'), state.currentBrand);
+      return;
+    }
+    document.querySelectorAll('[data-promo-exp]').forEach(el => {
+      const exp = el.getAttribute('data-promo-exp');
+      if (!exp) return;
+      const ms = new Date(exp).getTime();
+      if (ms <= Date.now()) {
+        el.textContent = '00:00:00';
+      } else {
+        el.textContent = formatCountdown(exp);
+      }
+    });
+  }, 1000);
+}
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg, ms = 2600) {
   const tEl = document.getElementById('toast');
@@ -695,8 +914,12 @@ document.addEventListener('click', (e) => {
 
 // ---------- Routing ----------
 function setRoute(route) {
+  if (route !== 'brand') state.prevRoute = route;
   state.route = route;
-  document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.route === route));
+  document.querySelectorAll('.navbtn').forEach(b => {
+    const active = b.dataset.route === route || (route === 'brand' && b.dataset.route === 'catalog');
+    b.classList.toggle('active', active);
+  });
   render();
 }
 document.querySelectorAll('.navbtn').forEach(b => b.addEventListener('click', () => setRoute(b.dataset.route)));
@@ -707,6 +930,10 @@ function render() {
   switch (state.route) {
     case 'home': renderHome(v); break;
     case 'catalog': renderCatalog(v); break;
+    case 'brand':
+      if (state.currentBrand) renderBrandPage(v, state.currentBrand);
+      else renderCatalog(v);
+      break;
     case 'orders': renderOrders(v); break;
     case 'profile': renderProfile(v); break;
     case 'admin': renderAdmin(v); break;
@@ -842,14 +1069,14 @@ async function renderHome(v) {
           <span class="z-action-chev">›</span>
         </span>
       </button>
-      <button type="button" class="z-action-card tone-pink" onclick="openOnlineChat()">
+      <button type="button" class="z-action-card tone-pink" onclick="openPromoModal()">
         <span class="z-action-icon" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          ${ICO.gift(17)}
         </span>
         <span class="z-action-body">
           <span>
-            <span class="z-action-title" style="display:block">${esc(t('act_chat'))}</span>
-            <span class="z-action-sub" style="display:block">${esc(t('act_chat_s'))}</span>
+            <span class="z-action-title" style="display:block">${esc(t('act_promo'))}</span>
+            <span class="z-action-sub" style="display:block">${esc(t('act_promo_s'))}</span>
           </span>
           <span class="z-action-chev">›</span>
         </span>
@@ -987,51 +1214,174 @@ async function renderCatalog(v) {
   });
 }
 
-// ---------- Brand detail ----------
+// ---------- Brand detail (Full-bleed banner + filter pills + 2-col packages) ----------
+function shortProductPill(name) {
+  const n = String(name || '').trim();
+  const map = {
+    'алмазы': 'Diamonds',
+    'подписка': 'Subscription',
+    'наборы': 'Packs',
+    'пополнение кошелька steam': 'Steam Wallet',
+  };
+  return map[n.toLowerCase()] || n;
+}
+
+function skuDisplayPricing(brand, s) {
+  const steamMode = !!(brand.is_steam || isSteamSlug(brand.slug));
+  const hasPrice = !!s.has_override || !!s.auto_priced || (steamMode && (Number(s.unit_price_usd) > 0 || Number(s.price_usd) > 0));
+  if (!hasPrice) return { hasPrice: false, origUzs: 0, finalUzs: 0, label: t('price_not_set'), sub: '' };
+
+  if (steamMode && !s.has_override) {
+    if (s.kind === 'fixed') {
+      const origUzs = calcSteamUzs(Number(s.price_usd));
+      const d = applyPromoDiscount(origUzs);
+      return { hasPrice: true, origUzs: d.orig, finalUzs: d.final, disc: d.discount, label: fmtUzs(d.final), sub: '' };
+    }
+    const sampleUsd = s.kind === 'amount' ? Math.max(1, Number(s.min_amount_usd) || 1) : 1;
+    const baseUsd = Number(s.unit_price_usd) * sampleUsd;
+    const origUzs = calcSteamUzs(baseUsd);
+    const d = applyPromoDiscount(origUzs);
+    const unitLabel = s.kind === 'amount' ? `1$ dan · ${fmtUzs(d.final)}` : `${fmtUzs(d.final)}${t('unit_suffix')}`;
+    return {
+      hasPrice: true,
+      origUzs: d.orig,
+      finalUzs: d.final,
+      disc: d.discount,
+      label: unitLabel,
+      sub: s.kind === 'amount' ? `min $${s.min_amount_usd} – max $${s.max_amount_usd}` : '',
+    };
+  }
+
+  if (s.kind === 'fixed') {
+    const origUzs = Math.round(Number(s.price_usd) * getRate());
+    const d = applyPromoDiscount(origUzs);
+    return { hasPrice: true, origUzs: d.orig, finalUzs: d.final, disc: d.discount, label: fmtUzs(d.final), sub: '' };
+  }
+  const baseUsd = Number(s.unit_price_usd) * (s.kind === 'unit' ? 1 : (Number(s.min_amount_usd) || 1));
+  const origUzs = Math.round(baseUsd * getRate());
+  const d = applyPromoDiscount(origUzs);
+  return {
+    hasPrice: true,
+    origUzs: d.orig,
+    finalUzs: d.final,
+    disc: d.discount,
+    label: s.kind === 'unit' ? `${fmtUzs(d.final)}${t('unit_suffix')}` : t('amount_kind'),
+    sub: s.kind === 'unit' ? `min ${s.min_qty} max ${s.max_qty}` : `min $${s.min_amount_usd} max $${s.max_amount_usd}`,
+  };
+}
+
+function renderActivePromoStrip() {
+  const p = getActivePromo();
+  if (!p) return '';
+  return `<div class="promo-strip">
+    <div class="promo-strip-left">
+      <span class="ico-inline" style="color:#34d399;margin:0">${ICO.tag(14)}</span>
+      <span class="promo-badge">${esc(p.code)}</span>
+      <span>-${esc(p.discount_percent)}% ${esc(t('promo_off'))}</span>
+    </div>
+    <span class="promo-timer" data-promo-exp="${esc(p.expires_at)}">${esc(formatCountdown(p.expires_at))}</span>
+  </div>`;
+}
+
+function renderBrandPage(v, brand) {
+  const products = brand.products || [];
+  let idx = Number(state.brandProductIdx) || 0;
+  if (idx < 0 || idx >= products.length) idx = 0;
+  state.brandProductIdx = idx;
+
+  const activeProd = products[idx] || null;
+  const heroSrc = brand.hero_image_url || brand.logo_url || '';
+  const steamMode = !!(brand.is_steam || isSteamSlug(brand.slug));
+
+  const pillsHtml = products.length > 1
+    ? `<div class="bp-pills">${products.map((p, i) => `
+        <button type="button" class="bp-pill ${i === idx ? 'active' : ''}" data-pidx="${i}">
+          <span class="bp-pill-dot" aria-hidden="true"></span>
+          <span>${esc(shortProductPill(p.name))}</span>
+        </button>`).join('')}</div>`
+    : '';
+
+  const skus = activeProd?.skus || [];
+  const cardsHtml = skus.map((s, si) => {
+    const info = skuDisplayPricing(brand, s);
+    const thumb = s.image_url || brand.logo_url || '';
+    const isWide = skus.length === 1 || (steamMode && s.kind === 'amount');
+    return `<button type="button" class="pkg-card ${isWide ? 'full' : ''}" data-si="${si}">
+      ${info.disc ? `<span class="pkg-disc-badge">-${esc(info.disc)}%</span>` : ''}
+      <span class="pkg-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" onerror="this.remove()">` : ICO.gamepad(22)}</span>
+      <span class="pkg-info">
+        <span class="pkg-name">${esc(s.name)}</span>
+        <span class="pkg-price">${esc(info.label)}</span>
+        ${info.disc && info.origUzs > info.finalUzs ? `<span class="pkg-old-price">${esc(fmtUzs(info.origUzs))}</span>` : ''}
+        ${info.sub ? `<span class="pkg-meta">${esc(info.sub)}</span>` : ''}
+      </span>
+    </button>`;
+  }).join('');
+
+  v.innerHTML = `
+    <div class="brand-page">
+      <div class="bp-hero">
+        ${heroSrc ? `<img class="bp-hero-img" src="${esc(heroSrc)}" alt="" onerror="this.remove()">` : ''}
+        <div class="bp-hero-scrim" aria-hidden="true"></div>
+        <button type="button" class="bp-back" id="bp-back-btn" aria-label="Back">${ICO.chevronLeft(20)}</button>
+        <div class="bp-hero-info">
+          <div style="min-width:0">
+            <div class="bp-title">${esc(brand.name)}${brand.region ? ` <span style="opacity:.75;font-size:17px">(${esc(brand.region)})</span>` : ''}</div>
+            <div class="bp-sub">${esc(catLabel(brand.category_slug))}${steamMode ? ` · 1$ = ${fmtUzs(getRate())}` : ''}</div>
+          </div>
+        </div>
+      </div>
+      <div class="bp-body">
+        ${renderActivePromoStrip()}
+        ${pillsHtml}
+        <div class="bp-section-head">
+          <div class="bp-section-title">${esc(t('select_pack'))}</div>
+          <span class="bp-section-count">${skus.length} ${esc(t('product_many'))}</span>
+        </div>
+        ${skus.length
+          ? `<div class="pkg-grid">${cardsHtml}</div>`
+          : `<div class="empty"><div class="empty-icon">${ICO.pkg(24)}</div><p>${esc(t('no_products'))}</p></div>`}
+      </div>
+    </div>
+  `;
+
+  v.querySelector('#bp-back-btn')?.addEventListener('click', () => {
+    const backTo = state.prevRoute && state.prevRoute !== 'brand' ? state.prevRoute : 'home';
+    setRoute(backTo);
+  });
+
+  v.querySelectorAll('.bp-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.brandProductIdx = Number(btn.dataset.pidx) || 0;
+      renderBrandPage(v, brand);
+    });
+  });
+
+  v.querySelectorAll('.pkg-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const si = Number(btn.dataset.si);
+      const sku = skus[si];
+      if (sku && activeProd) openOrder(brand, activeProd, sku);
+    });
+  });
+}
+
 async function openBrand(slug) {
-  openModal('<div class="spinner"></div>');
+  closeModal();
+  if (state.route !== 'brand') state.prevRoute = state.route;
+  state.route = 'brand';
+  state.brandProductIdx = 0;
+  document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.route === 'catalog'));
+  const v = document.getElementById('view');
+  v.innerHTML = '<div class="spinner"></div>';
+  window.scrollTo({ top: 0, behavior: 'instant' });
   try {
     const brand = await api('/brand/' + encodeURIComponent(slug));
-    const hero = brand.hero_image_url ? `<div class="brand-hero"><img src="${esc(brand.hero_image_url)}" alt="" onerror="this.parentElement.style.display='none'"></div>` : '';
-    const productsHtml = brand.products.map(p => {
-      const skus = p.skus.map(s => {
-        const hasPrice = !!s.has_override;
-        const price = hasPrice
-          ? (s.kind === 'fixed' ? money(s.price_usd) : (s.kind === 'unit' ? `${money(s.unit_price_usd)}${t('unit_suffix')}` : t('amount_kind')))
-          : t('price_not_set');
-        const retail = s.retail_price_usd ? `<span class="sku-retail">${money(s.retail_price_usd)}</span>` : '';
-        return `<div class="sku" data-sku='${esc(JSON.stringify({sku:s,product:p,brand}))}'>
-          <div>
-            <div class="sku-name">${esc(s.name)}</div>
-            ${s.kind !== 'fixed' ? `<div class="sku-meta" style="font-size:11px;color:var(--muted)">${s.kind === 'unit' ? `min ${s.min_qty} max ${s.max_qty}` : `min $${s.min_amount_usd} max $${s.max_amount_usd}`}</div>` : ''}
-          </div>
-          <div><span class="sku-price">${esc(price)}</span>${retail}</div>
-        </div>`;
-      }).join('');
-      return `<div class="product">
-        <div class="product-head">
-          <div class="product-img">${p.skus[0]?.image_url ? `<img src="${esc(p.skus[0].image_url)}" alt="">` : ICO.gamepad(24)}</div>
-          <div><div class="product-title">${esc(p.name)}</div><div class="product-sub">${esc(p.kind.replace('_',' '))}</div></div>
-        </div>
-        <div class="sku-list">${skus}</div>
-      </div>`;
-    }).join('');
-    openModal(`
-      ${hero}
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-        <div class="product-img" style="width:48px;height:48px">${brand.logo_url ? `<img src="${esc(brand.logo_url)}" alt="">` : ICO.gamepad(22)}</div>
-        <div><div class="product-title" style="font-size:18px">${esc(brand.name)}</div><div class="product-sub">${esc(catLabel(brand.category_slug))}${brand.region ? ' · ' + esc(brand.region) : ''}</div></div>
-      </div>
-      ${productsHtml || `<div class="empty"><div class="empty-icon">${ICO.pkg(24)}</div><p>${esc(t('no_products'))}</p></div>`}
-    `);
-    document.querySelectorAll('#modal-body .sku').forEach(el => {
-      el.addEventListener('click', () => {
-        const d = JSON.parse(el.dataset.sku);
-        openOrder(d.brand, d.product, d.sku);
-      });
-    });
+    if (brand.pricing && brand.pricing.usd_rate) state.pricing = brand.pricing;
+    state.currentBrand = brand;
+    renderBrandPage(v, brand);
   } catch (e) {
-    openModal(`<div class="empty"><div class="empty-icon warn">${ICO.alert(24)}</div><p>${esc(e.message)}</p></div>`);
+    v.innerHTML = `<div class="empty"><div class="empty-icon warn">${ICO.alert(24)}</div><p>${esc(e.message)}</p><button class="btn btn-secondary" style="margin-top:14px;width:auto;padding:10px 20px" onclick="setRoute('catalog')">${esc(t('nav_catalog'))}</button></div>`;
   }
 }
 
@@ -1042,10 +1392,12 @@ function localizedObj(obj) {
 }
 
 function openOrder(brand, product, sku) {
+  const steamMode = !!(brand.is_steam || isSteamSlug(brand.slug));
   const fields = product.required_fields || [];
   const fieldsHtml = fields.map(f => {
-    const ph = localizedObj(f.placeholder);
-    const label = localizedObj(f.label) || f.key;
+    const isSteamLogin = steamMode && /steam|login|user/i.test(f.key);
+    const ph = isSteamLogin ? t('steam_login_ph') : localizedObj(f.placeholder);
+    const label = isSteamLogin ? t('steam_login_label') : (localizedObj(f.label) || f.key);
     return `<div class="field">
       <label>${esc(label)}${f.required ? ' *' : ''}</label>
       <input name="${esc(f.key)}" placeholder="${esc(ph)}" ${f.pattern ? `pattern="${esc(f.pattern)}"` : ''} ${f.required ? 'required' : ''} />
@@ -1053,23 +1405,72 @@ function openOrder(brand, product, sku) {
   }).join('');
 
   let amountField = '';
+  const steamQuick = [1, 5, 10, 20, 50, 100];
   if (sku.kind === 'unit') {
-    amountField = `<div class="field"><label>${esc(t('qty_label'))} (${sku.min_qty}–${sku.max_qty})</label><input name="quantity" type="number" min="${sku.min_qty}" max="${sku.max_qty}" value="${sku.min_qty || 1}" required /></div>`;
+    const minQ = sku.min_qty || 1;
+    amountField = `<div class="field"><label>${esc(t('qty_label'))} (${minQ}–${sku.max_qty || 100000})</label><input name="quantity" type="number" min="${minQ}" max="${sku.max_qty || 100000}" value="${minQ}" required /></div>`;
   } else if (sku.kind === 'amount') {
-    amountField = `<div class="field"><label>${esc(t('amount_label'))}, ${sku.min_amount_usd}–${sku.max_amount_usd})</label><input name="amount_usd" type="number" step="0.01" min="${sku.min_amount_usd}" max="${sku.max_amount_usd}" value="${sku.min_amount_usd}" required /></div>`;
+    const minA = Number(sku.min_amount_usd) || 1;
+    const maxA = Number(sku.max_amount_usd) || 500;
+    const quickHtml = steamMode
+      ? `<div class="steam-quick-row">${steamQuick.filter(x => x >= minA && x <= maxA).map(x => `<button type="button" class="steam-chip ${x === minA ? 'active' : ''}" data-amt="${x}">$${x}</button>`).join('')}</div>`
+      : '';
+    amountField = `<div class="field"><label>${esc(t('amount_label'))}, ${minA}–${maxA})</label><input name="amount_usd" type="number" step="0.01" min="${minA}" max="${maxA}" value="${minA}" required />${quickHtml}</div>`;
   }
 
-  const hasPrice = !!sku.has_override;
-  const expectedPrice = hasPrice ? (sku.kind === 'fixed' ? sku.price_usd
-    : sku.kind === 'unit' ? (Number(sku.unit_price_usd) * (sku.min_qty || 1)).toFixed(2)
-    : (Number(sku.unit_price_usd) * Number(sku.min_amount_usd)).toFixed(2)) : null;
+  const hasPrice = !!sku.has_override || !!sku.auto_priced || (steamMode && (Number(sku.unit_price_usd) > 0 || Number(sku.price_usd) > 0));
+  const round2 = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Number((Math.round((n + Number.EPSILON) * 100) / 100).toFixed(2)) : undefined;
+  };
+  const computeCurrentUzs = (root) => {
+    if (!hasPrice) return { orig: 0, final: 0, discount: 0, promo: null, baseUsd: 0 };
+    let baseUsd = 0;
+    const qEl = root?.querySelector('input[name="quantity"]');
+    const aEl = root?.querySelector('input[name="amount_usd"]');
+    if (sku.kind === 'unit') {
+      baseUsd = Number(sku.unit_price_usd) * (Number(qEl?.value) || Number(sku.min_qty) || 1);
+    } else if (sku.kind === 'amount') {
+      baseUsd = Number(sku.unit_price_usd) * (Number(aEl?.value) || Number(sku.min_amount_usd) || 1);
+    } else {
+      baseUsd = Number(sku.price_usd);
+    }
+    const retailOrig = (steamMode && !sku.has_override) ? calcSteamUzs(baseUsd) : Math.round(baseUsd * getRate());
+    return { ...applyPromoDiscount(retailOrig), baseUsd };
+  };
+
+  const initialPrice = computeCurrentUzs(null);
+  const activePromo = getActivePromo();
 
   openModal(`
-    <div class="product-title" style="font-size:18px;margin-bottom:4px">${esc(sku.name)}</div>
-    <div class="product-sub" style="margin-bottom:14px">${esc(brand.name)} · ${esc(product.name)}</div>
-    <div class="field"><label>${esc(t('price_label'))}</label><input value="${esc(hasPrice ? money(expectedPrice) : t('price_not_set'))}" disabled /></div>
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:12px">
+      ${(sku.image_url || brand.logo_url) ? `<span class="pkg-thumb" style="width:46px;height:46px"><img src="${esc(sku.image_url || brand.logo_url)}" alt="" onerror="this.remove()"></span>` : `<span class="ico-box">${ICO.gamepad(20)}</span>`}
+      <div style="min-width:0">
+        <div class="product-title" style="font-size:17px">${esc(sku.name)}</div>
+        <div class="product-sub">${esc(brand.name)} · ${esc(product.name)}</div>
+      </div>
+    </div>
+    <div class="order-price-box" id="order-price-box">
+      <div class="order-price-label">${esc(t('total_to_pay'))}</div>
+      <div class="order-price-row">
+        <span class="order-price-new" id="order-price-new">${esc(hasPrice ? fmtUzs(initialPrice.final) : t('price_not_set'))}</span>
+        <span class="order-price-old" id="order-price-old" ${initialPrice.discount ? '' : 'hidden'}>${esc(fmtUzs(initialPrice.orig))}</span>
+        <span class="pkg-disc-badge" id="order-disc-badge" style="position:static" ${initialPrice.discount ? '' : 'hidden'}>-${esc(initialPrice.discount)}%</span>
+      </div>
+      ${steamMode && !sku.has_override ? `<div class="order-price-note">${esc(t('steam_profit_note'))} (1$ = ${esc(fmtUzs(getRate()))})</div>` : ''}
+    </div>
     ${fieldsHtml}
     ${amountField}
+    <div class="field">
+      <label>${esc(t('promo_title'))}</label>
+      <div class="promo-inline-row">
+        <input id="order-promo-input" placeholder="${esc(t('promo_ph'))}" value="${esc(activePromo ? activePromo.code : '')}" />
+        <button type="button" class="btn btn-secondary" id="order-promo-btn" style="width:auto;padding:0 16px;white-space:nowrap">${esc(activePromo ? t('promo_remove') : t('promo_apply'))}</button>
+      </div>
+      <div id="order-promo-status" style="margin-top:6px;font-size:11.5px;color:var(--good)">
+        ${activePromo ? `${esc(activePromo.code)} · -${esc(activePromo.discount_percent)}% · <span data-promo-exp="${esc(activePromo.expires_at)}">${esc(formatCountdown(activePromo.expires_at))}</span>` : ''}
+      </div>
+    </div>
     <div id="validate-box"></div>
     <div style="display:flex;gap:10px;margin-top:6px">
       ${fields.length ? `<button class="btn btn-secondary" id="btn-validate">${esc(t('check_id'))}</button>` : ''}
@@ -1078,22 +1479,101 @@ function openOrder(brand, product, sku) {
   `);
 
   const modalBody = document.getElementById('modal-body');
+  const updatePriceUI = () => {
+    const calc = computeCurrentUzs(modalBody);
+    const newEl = modalBody.querySelector('#order-price-new');
+    const oldEl = modalBody.querySelector('#order-price-old');
+    const badgeEl = modalBody.querySelector('#order-disc-badge');
+    if (newEl) newEl.textContent = hasPrice ? fmtUzs(calc.final) : t('price_not_set');
+    if (oldEl) { oldEl.textContent = fmtUzs(calc.orig); oldEl.hidden = !calc.discount; }
+    if (badgeEl) { badgeEl.textContent = `-${calc.discount}%`; badgeEl.hidden = !calc.discount; }
+  };
+
+  modalBody.querySelector('input[name="quantity"]')?.addEventListener('input', updatePriceUI);
+  const amtInput = modalBody.querySelector('input[name="amount_usd"]');
+  amtInput?.addEventListener('input', () => {
+    const val = Number(amtInput.value);
+    modalBody.querySelectorAll('.steam-chip').forEach(ch => ch.classList.toggle('active', Number(ch.dataset.amt) === val));
+    updatePriceUI();
+  });
+  modalBody.querySelectorAll('.steam-chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      if (amtInput) {
+        amtInput.value = ch.dataset.amt;
+        modalBody.querySelectorAll('.steam-chip').forEach(x => x.classList.toggle('active', x === ch));
+        updatePriceUI();
+      }
+    });
+  });
+
+  const promoBtn = modalBody.querySelector('#order-promo-btn');
+  const promoInput = modalBody.querySelector('#order-promo-input');
+  const promoStatus = modalBody.querySelector('#order-promo-status');
+  promoBtn?.addEventListener('click', async () => {
+    if (getActivePromo() && promoBtn.dataset.mode !== 'apply') {
+      clearPromo(false);
+      if (promoInput) promoInput.value = '';
+      if (promoStatus) promoStatus.textContent = '';
+      promoBtn.textContent = t('promo_apply');
+      promoBtn.dataset.mode = 'apply';
+      updatePriceUI();
+      toast(t('promo_removed_toast'));
+      return;
+    }
+    const code = (promoInput?.value || '').trim();
+    if (!code) { toast(t('promo_ph')); return; }
+    promoBtn.disabled = true;
+    try {
+      const saved = await validateAndSavePromo(code);
+      if (promoStatus) {
+        promoStatus.style.color = 'var(--good)';
+        promoStatus.innerHTML = `${esc(saved.code)} · -${esc(saved.discount_percent)}% · <span data-promo-exp="${esc(saved.expires_at)}">${esc(formatCountdown(saved.expires_at))}</span>`;
+      }
+      promoBtn.textContent = t('promo_remove');
+      promoBtn.dataset.mode = 'remove';
+      updatePriceUI();
+    } catch (err) {
+      clearPromo(false);
+      if (promoStatus) { promoStatus.style.color = 'var(--bad)'; promoStatus.textContent = err.message; }
+      updatePriceUI();
+      toast(err.message);
+    } finally {
+      promoBtn.disabled = false;
+    }
+  });
+  promoInput?.addEventListener('input', () => {
+    const ap = getActivePromo();
+    const typed = promoInput.value.trim().toUpperCase();
+    if (promoBtn) {
+      const isSame = ap && typed === ap.code;
+      promoBtn.textContent = isSame ? t('promo_remove') : t('promo_apply');
+      promoBtn.dataset.mode = isSame ? 'remove' : 'apply';
+    }
+  });
+
   const btnValidate = modalBody.querySelector('#btn-validate');
   if (btnValidate) {
     btnValidate.addEventListener('click', async () => {
       const fd = collectFields(modalBody, fields);
       const hasUsername = fields.find(f => f.key === 'username');
       const hasPlayerId = fields.find(f => f.key === 'player_id');
+      const hasSteamLogin = fields.find(f => f.key === 'steam_login');
+      const targetId = fd.player_id || fd.steam_login || fd.account_id || fd.user_id || fd.login || fd.uid || '';
       if (hasUsername && !fd.username) { toast(t('enter_username')); return; }
+      if (hasSteamLogin && !fd.steam_login) { toast(t('steam_login_ph')); return; }
       if (hasPlayerId && !fd.player_id) { toast(t('enter_player_id')); return; }
+      if (!hasUsername && !targetId) { toast(t('enter_player_id')); return; }
       btnValidate.disabled = true; btnValidate.textContent = t('checking');
       try {
-        const r = await api('/validate', { method: 'POST', body: JSON.stringify({ brand: brand.slug, ...fd }) });
+        const valPayload = { brand: brand.slug, ...fd };
+        if (!valPayload.player_id && targetId) valPayload.player_id = targetId;
+        const r = await api('/validate', { method: 'POST', body: JSON.stringify(valPayload) });
         const box = document.getElementById('validate-box');
         if (r.status === 'valid') {
-          const displayName = (r.name || fd.username || fd.player_id || t('val_valid')).toString().trim();
+          const displayName = (r.name || fd.username || fd.player_id || fd.steam_login || t('val_valid')).toString().trim();
           const metaParts = [];
           if (fd.username) metaParts.push(`@${String(fd.username).replace(/^@+/, '')}`);
+          if (fd.steam_login) metaParts.push(`Steam: ${fd.steam_login}`);
           if (fd.player_id) metaParts.push(`${t('val_id_label')}: ${fd.player_id}`);
           if (fd.server_id) metaParts.push(`${t('val_server_label')}: ${fd.server_id}`);
           if (r.extra && !metaParts.includes(String(r.extra))) metaParts.push(String(r.extra));
@@ -1139,24 +1619,23 @@ function openOrder(brand, product, sku) {
         return;
       }
     }
-    const round2 = (v) => {
-      const n = Number(v);
-      return Number.isFinite(n) ? Number((Math.round((n + Number.EPSILON) * 100) / 100).toFixed(2)) : undefined;
-    };
+    const ap = getActivePromo();
+    const expectedBase = sku.kind === 'fixed' ? sku.price_usd
+      : sku.kind === 'unit' ? Number(sku.unit_price_usd) * Number(modalBody.querySelector('input[name="quantity"]')?.value || sku.min_qty || 1)
+      : Number(sku.unit_price_usd) * Number(modalBody.querySelector('input[name="amount_usd"]')?.value || sku.min_amount_usd || 1);
     const body = {
       sku_id: sku.sku_id,
       brand_slug: brand.slug,
       product_name: product.name,
       sku_name: sku.name,
-      expected_price: round2(expectedPrice),
+      expected_price: round2(expectedBase),
       fulfillment_data: fd,
+      promo_code: ap ? ap.code : undefined,
     };
     const qInput = modalBody.querySelector('input[name="quantity"]');
     const aInput = modalBody.querySelector('input[name="amount_usd"]');
     if (qInput) body.quantity = Number(qInput.value);
     if (aInput) body.amount_usd = round2(aInput.value);
-    if (sku.kind === 'unit' && qInput) body.expected_price = round2(Number(sku.unit_price_usd) * Number(qInput.value));
-    if (sku.kind === 'amount' && aInput) body.expected_price = round2(Number(sku.unit_price_usd) * Number(aInput.value));
 
     const btn = modalBody.querySelector('#btn-order');
     btn.disabled = true; btn.textContent = t('placing_order');
@@ -1166,20 +1645,77 @@ function openOrder(brand, product, sku) {
       toast(t('order_placed_toast'));
       state.orders = [];
       if (state.route === 'orders') renderOrders(document.getElementById('view'));
+      const paidText = r.final_price_uzs ? fmtUzs(r.final_price_uzs) : money(r.price_usd);
       openModal(`
         <div style="text-align:center;padding:12px 0">
           <div class="order-success-ico">${ICO.check(32)}</div>
           <div class="product-title" style="font-size:18px">${esc(t('order_placed_title'))}</div>
-          <div class="product-sub" style="margin:8px 0 14px">${esc(t('status_label'))}: ${esc(r.status)} · ${esc(money(r.price_usd))}</div>
+          <div class="product-sub" style="margin:8px 0 14px">${esc(t('status_label'))}: ${esc(r.status)} · ${esc(paidText)}${r.promo_code ? ` (${esc(r.promo_code)} -${esc(r.discount_percent)}%)` : ''}</div>
           <div class="order-meta">${esc(t('order_id_label'))}: ${esc(r.merchant_order_id)}</div>
           <button class="btn btn-primary" style="margin-top:16px" onclick="closeModal();setRoute('orders')">${esc(t('view_orders'))}</button>
         </div>
       `);
     } catch (e) {
+      if (/promokod|promo/i.test(e.message)) {
+        clearPromo(false);
+        updatePriceUI();
+      }
       toast(e.message);
     } finally {
       btn.disabled = false; btn.textContent = t('order_now');
     }
+  });
+}
+
+// ---------- Promocode Modal ----------
+function openPromoModal() {
+  const ap = getActivePromo();
+  openModal(`
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:14px">
+      <span class="ico-box pink">${ICO.gift(20)}</span>
+      <div>
+        <div class="product-title" style="font-size:18px">${esc(t('promo_title'))}</div>
+        <div class="product-sub">${esc(t('promo_sub'))}</div>
+      </div>
+    </div>
+    ${ap ? `<div class="promo-strip">
+      <div class="promo-strip-left">
+        <span class="promo-badge">${esc(ap.code)}</span>
+        <span>-${esc(ap.discount_percent)}% ${esc(t('promo_off'))}</span>
+      </div>
+      <span class="promo-timer" data-promo-exp="${esc(ap.expires_at)}">${esc(formatCountdown(ap.expires_at))}</span>
+    </div>` : ''}
+    <div class="field">
+      <label>${esc(t('promo_code_label'))}</label>
+      <input id="pm-code" placeholder="${esc(t('promo_ph'))}" value="${esc(ap ? ap.code : '')}" style="text-transform:uppercase;letter-spacing:.06em;font-weight:800" />
+    </div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn btn-primary" id="pm-apply">${esc(t('promo_apply'))}</button>
+      ${ap ? `<button type="button" class="btn btn-secondary" id="pm-remove" style="width:auto;padding:0 18px">${esc(t('promo_remove'))}</button>` : ''}
+    </div>
+  `);
+  const modalBody = document.getElementById('modal-body');
+  modalBody.querySelector('#pm-apply')?.addEventListener('click', async () => {
+    const code = modalBody.querySelector('#pm-code')?.value || '';
+    const btn = modalBody.querySelector('#pm-apply');
+    btn.disabled = true;
+    try {
+      await validateAndSavePromo(code);
+      if (state.route === 'brand' && state.currentBrand) renderBrandPage(document.getElementById('view'), state.currentBrand);
+      if (state.route === 'profile') renderProfile(document.getElementById('view'));
+      closeModal();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  modalBody.querySelector('#pm-remove')?.addEventListener('click', () => {
+    clearPromo(false);
+    toast(t('promo_removed_toast'));
+    if (state.route === 'brand' && state.currentBrand) renderBrandPage(document.getElementById('view'), state.currentBrand);
+    if (state.route === 'profile') renderProfile(document.getElementById('view'));
+    closeModal();
   });
 }
 
@@ -1272,13 +1808,38 @@ async function renderAdmin(v) {
   }
   v.innerHTML = '<div class="spinner"></div>';
   try {
-    const [stats, users, orders, products] = await Promise.all([
+    const [stats, users, orders, products, promoRes, pricingRes] = await Promise.all([
       api('/admin/stats'),
       api('/admin/users'),
       api('/admin/orders'),
       api('/admin/products'),
+      api('/admin/promos').catch(() => ({ promos: [] })),
+      api('/admin/pricing').catch(() => state.pricing),
     ]);
+    if (pricingRes?.usd_rate) state.pricing = pricingRes;
+    const promos = promoRes?.promos || [];
     const byStatus = (stats.by_status || []).map(s => `${esc(s.status || 'unknown')}: ${s.c}`).join(' · ');
+    const steamEx1 = calcSteamUzs(1);
+    const steamEx100 = calcSteamUzs(100);
+    const promoListHtml = promos.map(p => {
+      const stCls = p.expired ? 'exp' : (p.active ? 'on' : 'off');
+      const stLbl = p.expired ? t('promo_status_exp') : (p.active ? t('promo_status_on') : t('promo_status_off'));
+      return `<div class="promo-item">
+        <div class="promo-item-top">
+          <span class="promo-item-code">${esc(p.code)} <span style="color:#67e8f9">-${esc(p.discount_percent)}%</span></span>
+          <span class="promo-status ${stCls}">${esc(stLbl)}</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span>${ICO.clock(11)} ${p.expired ? esc(t('promo_status_exp')) : `<span data-promo-exp="${esc(p.expires_at)}">${esc(formatCountdown(p.expires_at))}</span>`}</span>
+          <span>${esc(p.used_count || 0)} / ${p.max_uses > 0 ? esc(p.max_uses) : '∞'}</span>
+        </div>
+        <div class="promo-actions">
+          <button type="button" class="admin-btn admin-btn-secondary" data-ptoggle="${esc(p.code)}">${p.active ? t('promo_status_off') : t('promo_status_on')}</button>
+          <button type="button" class="admin-btn admin-btn-secondary" style="color:var(--bad)" data-pdel="${esc(p.code)}">${esc(t('promo_remove'))}</button>
+        </div>
+      </div>`;
+    }).join('') || `<div class="empty" style="padding:14px">${esc(t('promo_empty'))}</div>`;
+
     v.innerHTML = `
       <div class="admin-hero" style="display:flex;align-items:center;gap:12px">
         <span class="ico-box" style="width:44px;height:44px">${ICO.shield(22)}</span>
@@ -1292,6 +1853,38 @@ async function renderAdmin(v) {
         <div class="stat-card"><div class="stat-label" style="display:flex;align-items:center;gap:5px">${ICO.receipt(13)}${esc(t('stat_orders'))}</div><div class="stat-value">${stats.orders}</div></div>
         <div class="stat-card"><div class="stat-label" style="display:flex;align-items:center;gap:5px">${ICO.dollar(13)}${esc(t('stat_revenue'))}</div><div class="stat-value">${money(stats.revenue_usd)}</div></div>
         <div class="stat-card"><div class="stat-label" style="display:flex;align-items:center;gap:5px">${ICO.chart(13)}${esc(t('stat_status'))}</div><div class="stat-sub">${byStatus || '—'}</div></div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-head"><div class="admin-card-title" style="display:flex;align-items:center;gap:7px"><span class="ico-inline">${ICO.gift(16)}</span>${esc(t('admin_promos'))}</div><span class="admin-badge">${promos.length}</span></div>
+        <div class="field"><label>${esc(t('promo_code_label'))}</label><input class="admin-input" id="pr-code" placeholder="ZENVORIA10" style="text-transform:uppercase" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="field"><label>${esc(t('promo_disc_label'))}</label><input class="admin-input" id="pr-disc" type="number" min="1" max="90" value="10" /></div>
+          <div class="field"><label>${esc(t('promo_max_label'))}</label><input class="admin-input" id="pr-max" type="number" min="0" value="0" /></div>
+        </div>
+        <div class="field">
+          <label>${esc(t('promo_dur_label'))}</label>
+          <div class="promo-preset-row" id="pr-presets">
+            <button type="button" class="promo-preset" data-min="15">15 daq</button>
+            <button type="button" class="promo-preset active" data-min="60">1 soat</button>
+            <button type="button" class="promo-preset" data-min="360">6 soat</button>
+            <button type="button" class="promo-preset" data-min="1440">1 kun</button>
+            <button type="button" class="promo-preset" data-min="4320">3 kun</button>
+            <button type="button" class="promo-preset" data-min="10080">7 kun</button>
+          </div>
+          <input class="admin-input" id="pr-mins" type="number" min="1" value="60" placeholder="Daqiqa" />
+        </div>
+        <button class="admin-btn admin-btn-primary" id="pr-create-btn" style="width:100%;margin-bottom:12px">${esc(t('promo_create'))}</button>
+        <div class="admin-list" id="pr-list">${promoListHtml}</div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-head"><div class="admin-card-title" style="display:flex;align-items:center;gap:7px"><span class="ico-inline">${ICO.dollar(16)}</span>${esc(t('admin_pricing'))}</div><span class="admin-badge">Steam</span></div>
+        <div class="field"><label>1$ kursi (so'm)</label><input class="admin-input" id="cfg-rate" type="number" min="1000" value="${esc(state.pricing.usd_rate)}" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="field"><label>Steam foyda (%)</label><input class="admin-input" id="cfg-pct" type="number" step="0.5" min="0" max="100" value="${esc(state.pricing.steam_markup_percent)}" /></div>
+          <div class="field"><label>Minimal foyda (so'm)</label><input class="admin-input" id="cfg-min" type="number" min="0" value="${esc(state.pricing.steam_min_profit_uzs)}" /></div>
+        </div>
+        <div id="cfg-preview" style="font-size:11.5px;color:#cbd5f5;margin-bottom:10px">$1 → ${esc(fmtUzs(steamEx1))} · $100 → ${esc(fmtUzs(steamEx100))}</div>
+        <button class="admin-btn admin-btn-primary" id="cfg-save-btn" style="width:100%">${esc(t('save_settings'))}</button>
       </div>
       <div class="admin-card">
         <div class="admin-card-head"><div class="admin-card-title" style="display:flex;align-items:center;gap:7px"><span class="ico-inline">${ICO.wallet(16)}</span>${esc(t('admin_topup'))}</div><span class="admin-badge">${esc(t('by_tg_id'))}</span></div>
@@ -1314,6 +1907,80 @@ async function renderAdmin(v) {
         ${(orders || []).slice(0, 20).map(orderCard).join('') || `<div class="empty"><p>${esc(t('no_orders_short'))}</p></div>`}
       </div>
     `;
+
+    // Promo presets & create/toggle/delete handlers
+    v.querySelectorAll('#pr-presets .promo-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        v.querySelectorAll('#pr-presets .promo-preset').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+        const minIn = v.querySelector('#pr-mins');
+        if (minIn) minIn.value = btn.dataset.min;
+      });
+    });
+    v.querySelector('#pr-create-btn')?.addEventListener('click', async () => {
+      const code = v.querySelector('#pr-code')?.value.trim();
+      const discount_percent = Number(v.querySelector('#pr-disc')?.value);
+      const duration_minutes = Number(v.querySelector('#pr-mins')?.value);
+      const max_uses = Number(v.querySelector('#pr-max')?.value) || 0;
+      const btn = v.querySelector('#pr-create-btn');
+      btn.disabled = true;
+      try {
+        await api('/admin/promos', { method: 'POST', body: JSON.stringify({ code, discount_percent, duration_minutes, max_uses }) });
+        toast(t('promo_created'));
+        renderAdmin(v);
+      } catch (e) { toast(e.message); }
+      finally { btn.disabled = false; }
+    });
+    v.querySelectorAll('[data-ptoggle]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await api('/admin/promos/' + encodeURIComponent(btn.dataset.ptoggle) + '/toggle', { method: 'POST' });
+          renderAdmin(v);
+        } catch (e) { toast(e.message); }
+      });
+    });
+    v.querySelectorAll('[data-pdel]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await api('/admin/promos/' + encodeURIComponent(btn.dataset.pdel), { method: 'DELETE' });
+          toast(t('promo_deleted'));
+          renderAdmin(v);
+        } catch (e) { toast(e.message); }
+      });
+    });
+
+    // Steam & currency live preview + save
+    const updateCfgPreview = () => {
+      const r = Number(v.querySelector('#cfg-rate')?.value) || getRate();
+      const pct = Number(v.querySelector('#cfg-pct')?.value ?? 4);
+      const minP = Number(v.querySelector('#cfg-min')?.value ?? 3000);
+      const calc = (u) => {
+        const b = u * r;
+        return Math.round(b + Math.max(minP, Math.round(b * (pct / 100))));
+      };
+      const prev = v.querySelector('#cfg-preview');
+      if (prev) prev.textContent = `$1 → ${fmtUzs(calc(1))} · $100 → ${fmtUzs(calc(100))}`;
+    };
+    ['#cfg-rate', '#cfg-pct', '#cfg-min'].forEach(sel => v.querySelector(sel)?.addEventListener('input', updateCfgPreview));
+    v.querySelector('#cfg-save-btn')?.addEventListener('click', async () => {
+      const btn = v.querySelector('#cfg-save-btn');
+      btn.disabled = true;
+      try {
+        const res = await api('/admin/pricing', {
+          method: 'POST',
+          body: JSON.stringify({
+            usd_rate: Number(v.querySelector('#cfg-rate')?.value),
+            steam_markup_percent: Number(v.querySelector('#cfg-pct')?.value),
+            steam_min_profit_uzs: Number(v.querySelector('#cfg-min')?.value),
+          }),
+        });
+        if (res?.pricing) state.pricing = res.pricing;
+        toast(t('pricing_saved'));
+        updateCfgPreview();
+      } catch (e) { toast(e.message); }
+      finally { btn.disabled = false; }
+    });
+
     const balBtn = v.querySelector('#bal-btn');
     if (balBtn) {
       balBtn.addEventListener('click', async () => {
@@ -1597,6 +2264,16 @@ async function renderProfile(v) {
     </div>
     <div class="section">
       <div class="profile-links">
+        <button type="button" class="profile-link-row profile-link-btn" onclick="openPromoModal()">
+          <div class="profile-link-left">
+            <div class="profile-link-icon ico-box pink">${ICO.gift(18)}</div>
+            <div>
+              <div class="profile-link-title">${esc(t('promo_title'))}</div>
+              <div class="profile-link-sub">${getActivePromo() ? `${esc(getActivePromo().code)} (-${esc(getActivePromo().discount_percent)}%)` : esc(t('act_promo_s'))}</div>
+            </div>
+          </div>
+          <span class="profile-link-arrow">›</span>
+        </button>
         <button type="button" class="profile-link-row profile-link-btn" onclick="openOnlineChat()">
           <div class="profile-link-left">
             <div class="profile-link-icon ico-box good">${ICO.chat(18)}</div>
@@ -1863,40 +2540,42 @@ function initSnow() {
   const toggleBtn = document.getElementById('snow-toggle');
   if (!layer) return;
 
-  const count = 42;
+  const count = 115;
   const frag = document.createDocumentFragment();
   for (let i = 0; i < count; i++) {
     const el = document.createElement('span');
-    const mode = i % 6 === 0 ? 'svg' : (i % 2 === 0 ? 'orb' : 'far');
-    const left = Math.random() * 100;
-    const duration = mode === 'far' ? (13 + Math.random() * 12) : (mode === 'orb' ? (9 + Math.random() * 9) : (10 + Math.random() * 10));
+    const mode = (i % 5 === 0) ? 'flake' : (i % 2 === 0 ? 'dot' : 'dot-soft');
+    const lane = (i / count) * 100;
+    const jitter = (Math.random() - 0.5) * 6;
+    const left = Math.max(0, Math.min(99.5, lane + jitter));
+    const duration = mode === 'dot-soft' ? (8 + Math.random() * 6) : (mode === 'dot' ? (6.5 + Math.random() * 5.5) : (8.5 + Math.random() * 6));
     const delay = -Math.random() * duration;
-    const sway = (Math.random() > 0.5 ? 1 : -1) * (12 + Math.random() * 26);
+    const sway = (Math.random() > 0.5 ? 1 : -1) * (12 + Math.random() * 24);
 
     el.style.left = `${left.toFixed(2)}%`;
     el.style.animationDuration = `${duration.toFixed(2)}s`;
     el.style.animationDelay = `${delay.toFixed(2)}s`;
     el.style.setProperty('--sway', `${sway.toFixed(1)}px`);
 
-    if (mode === 'svg') {
-      const size = 9 + Math.random() * 6;
+    if (mode === 'flake') {
+      const size = 10 + Math.random() * 8;
       el.className = 'snowflake';
       el.style.width = `${size.toFixed(1)}px`;
       el.style.height = `${size.toFixed(1)}px`;
-      el.style.opacity = (0.38 + Math.random() * 0.34).toFixed(2);
+      el.style.opacity = (0.62 + Math.random() * 0.30).toFixed(2);
       el.innerHTML = ICO.flake(Math.round(size));
-    } else if (mode === 'orb') {
-      const size = 3.5 + Math.random() * 4.5;
-      el.className = 'snowflake orb';
+    } else if (mode === 'dot') {
+      const size = 3.5 + Math.random() * 3.8;
+      el.className = 'snowflake dot';
       el.style.width = `${size.toFixed(1)}px`;
       el.style.height = `${size.toFixed(1)}px`;
-      el.style.opacity = (0.32 + Math.random() * 0.36).toFixed(2);
+      el.style.opacity = (0.58 + Math.random() * 0.34).toFixed(2);
     } else {
-      const size = 1.8 + Math.random() * 2.2;
-      el.className = 'snowflake far';
+      const size = 2.4 + Math.random() * 2.4;
+      el.className = 'snowflake dot-soft';
       el.style.width = `${size.toFixed(1)}px`;
       el.style.height = `${size.toFixed(1)}px`;
-      el.style.opacity = (0.18 + Math.random() * 0.28).toFixed(2);
+      el.style.opacity = (0.42 + Math.random() * 0.32).toFixed(2);
     }
     frag.appendChild(el);
   }
@@ -1951,6 +2630,8 @@ async function bootApp() {
   initSnow();
 
   const tasks = [
+    loadConfig(),
+    loadSavedPromo(),
     checkAdmin(),
     loadWallet(),
     loadOrdersBadge(),
@@ -1964,6 +2645,7 @@ async function bootApp() {
   ];
 
   await Promise.allSettled(tasks);
+  startPromoTicker();
   render();
 
   const elapsed = Date.now() - startedAt;
@@ -1980,4 +2662,5 @@ window.closeModal = closeModal;
 window.openBrand = openBrand;
 window.openTopup = openTopup;
 window.openOnlineChat = openOnlineChat;
+window.openPromoModal = openPromoModal;
 window.setLanguage = setLanguage;

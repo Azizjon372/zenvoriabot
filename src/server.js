@@ -209,6 +209,59 @@ api.get('/catalog', async (req, res) => {
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
 
+function isSteamSlug(slug) {
+  const s = String(slug || '').toLowerCase();
+  return s === 'steam' || s.startsWith('steam-wallet') || s.startsWith('steam');
+}
+
+function getEffectivePricing() {
+  const p = db.getPricingSettings();
+  return {
+    usd_rate: p.usd_rate || UZS_RATE,
+    steam_markup_percent: p.steam_markup_percent,
+    steam_min_profit_uzs: p.steam_min_profit_uzs,
+  };
+}
+
+function computeRetailUzs({ brandSlug, rawSku, override, quantity, amount_usd, pricing }) {
+  const pr = pricing || getEffectivePricing();
+  let baseUsd = 0;
+  if (rawSku?.kind === 'unit' && quantity != null) {
+    const unit = override?.unit_price_usd != null ? Number(override.unit_price_usd) : Number(rawSku.unit_price_usd);
+    baseUsd = unit * Number(quantity);
+  } else if (rawSku?.kind === 'amount' && amount_usd != null) {
+    const unit = override?.unit_price_usd != null ? Number(override.unit_price_usd) : Number(rawSku.unit_price_usd);
+    baseUsd = unit * Number(amount_usd);
+  } else {
+    const fixed = override?.price_usd != null ? Number(override.price_usd) : Number(rawSku?.price_usd);
+    baseUsd = Number.isFinite(fixed) ? fixed : 0;
+  }
+  if (!Number.isFinite(baseUsd) || baseUsd <= 0) return 0;
+  const baseUzs = baseUsd * pr.usd_rate;
+  const applySteamMarkup = isSteamSlug(brandSlug) && !override;
+  if (applySteamMarkup) {
+    const profitUzs = Math.max(
+      pr.steam_min_profit_uzs,
+      Math.round(baseUzs * (pr.steam_markup_percent / 100))
+    );
+    return Math.round(baseUzs + profitUzs);
+  }
+  return Math.round(baseUzs);
+}
+
+api.get('/config', (req, res) => {
+  res.json(getEffectivePricing());
+});
+
+api.post('/promo/validate', (req, res) => {
+  const code = req.body?.code;
+  const result = db.validatePromoCode(code);
+  if (!result.valid) {
+    return res.status(400).json(result);
+  }
+  res.json(result);
+});
+
 function applyOverride(sku, ov) {
   if (!ov) return sku;
   const out = { ...sku };
@@ -223,11 +276,19 @@ api.get('/brand/:slug', async (req, res) => {
     const brand = c.brands.find(b => b.slug === req.params.slug);
     if (!brand) return res.status(404).json({ error: 'Brand not found' });
     const overrides = db.getPriceOverridesMap();
+    const pricing = getEffectivePricing();
+    const steamFlag = isSteamSlug(brand.slug);
     const out = {
       ...brand,
+      pricing,
+      is_steam: steamFlag,
       products: brand.products.map(p => ({
         ...p,
-        skus: p.skus.map(s => ({ ...applyOverride(s, overrides[s.sku_id]), has_override: !!overrides[s.sku_id] })),
+        skus: p.skus.map(s => ({
+          ...applyOverride(s, overrides[s.sku_id]),
+          has_override: !!overrides[s.sku_id],
+          auto_priced: steamFlag && !overrides[s.sku_id] && (Number(s.unit_price_usd) > 0 || Number(s.price_usd) > 0),
+        })),
       })),
     };
     res.json(out);
@@ -236,19 +297,24 @@ api.get('/brand/:slug', async (req, res) => {
 
 api.post('/validate', async (req, res) => {
   try {
-    const { brand, player_id, server_id, username } = req.body || {};
+    const { brand, player_id, server_id, zone_id, username, steam_login, account_id, user_id, login, uid } = req.body || {};
     if (!brand || typeof brand !== 'string') {
       return res.status(400).json({ error: 'brand required' });
     }
+    const targetId = player_id || steam_login || account_id || user_id || login || uid || '';
     if (isTelegramBrand(brand)) {
-      const target = username || player_id;
+      const target = username || targetId;
       if (!target) return res.status(400).json({ error: 'username required' });
       const r = await verifyTelegramRecipient(brand, target);
       return res.json(r);
     }
-    const body = { brand };
-    if (player_id) body.player_id = String(player_id).trim();
-    if (server_id) body.server_id = String(server_id).trim();
+    const resolvedPlayerId = String(targetId || username || '').trim();
+    if (!resolvedPlayerId) {
+      return res.status(400).json({ error: 'ID yoki login kiriting' });
+    }
+    const body = { brand, player_id: resolvedPlayerId };
+    const srv = server_id || zone_id;
+    if (srv) body.server_id = String(srv).trim();
     if (username) body.username = String(username).trim();
     const r = await yupay.validatePlayer(body);
     res.json(r);
@@ -266,14 +332,23 @@ api.post('/order', async (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: 'Unauthorized: open via Telegram' });
   try {
-    const { sku_id, brand_slug, product_name, sku_name, quantity, amount_usd, expected_price, fulfillment_data } = req.body || {};
+    const { sku_id, brand_slug, product_name, sku_name, quantity, amount_usd, expected_price, fulfillment_data, promo_code } = req.body || {};
+    let validatedPromo = null;
+    if (promo_code && String(promo_code).trim()) {
+      const check = db.validatePromoCode(promo_code);
+      if (!check.valid) {
+        return res.status(400).json({ error: check.error, reason: check.reason });
+      }
+      validatedPromo = check;
+    }
+
     const merchant_order_id = `ZV-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const body = { merchant_order_id, sku_id, fulfillment_data: fulfillment_data || {} };
     if (quantity != null) body.quantity = quantity;
     const normAmt = toTwoDecimals(amount_usd);
     if (normAmt !== undefined) body.amount_usd = normAmt;
 
-    // Always use YuPay's live wholesale SKU price for expected_price (never the admin's retail override).
+    // Always use YuPay's live wholesale SKU price for expected_price (never the admin's retail override or profit markup).
     let rawSku = await findCatalogSku(sku_id);
     if (!rawSku) rawSku = await findCatalogSku(sku_id, { fresh: true });
     const yupayExpected = computeYupayExpectedPrice(rawSku, { quantity, amount_usd: normAmt });
@@ -302,6 +377,25 @@ api.post('/order', async (req, res) => {
       r = await yupay.createOrder(body);
     }
 
+    const override = db.getPriceOverride(sku_id);
+    const pricing = getEffectivePricing();
+    const retailBeforePromoUzs = computeRetailUzs({
+      brandSlug: brand_slug,
+      rawSku: rawSku || { kind: normAmt !== undefined ? 'amount' : 'fixed', price_usd: r.price_usd },
+      override,
+      quantity,
+      amount_usd: normAmt,
+      pricing,
+    });
+    const discountPct = validatedPromo ? validatedPromo.discount_percent : 0;
+    const finalPriceUzs = validatedPromo
+      ? Math.max(0, Math.round(retailBeforePromoUzs * (1 - discountPct / 100)))
+      : retailBeforePromoUzs;
+
+    if (validatedPromo) {
+      db.incrementPromoUsage(validatedPromo.code);
+    }
+
     db.upsertUser({ id: user.id, username: user.username, first_name: user.first_name, last_name: user.last_name });
     db.saveOrder({
       telegram_user_id: user.id,
@@ -312,9 +406,18 @@ api.post('/order', async (req, res) => {
       product_name,
       sku_name,
       price_usd: r.price_usd,
+      promo_code: validatedPromo ? validatedPromo.code : null,
+      discount_percent: discountPct,
+      final_price_uzs: finalPriceUzs,
       status: r.status,
     });
-    res.json({ ...r, merchant_order_id: r.merchant_order_id });
+    res.json({
+      ...r,
+      merchant_order_id: r.merchant_order_id,
+      promo_code: validatedPromo ? validatedPromo.code : null,
+      discount_percent: discountPct,
+      final_price_uzs: finalPriceUzs,
+    });
   } catch (e) { res.status(e.status || 500).json({ error: e.message, data: e.data }); }
 });
 
@@ -576,6 +679,79 @@ api.post('/admin/balance/add', (req, res) => {
 api.get('/admin/balance/:id', (req, res) => {
   if (!requireAdmin(req, res)) return;
   res.json({ telegram_id: Number(req.params.id), balance_usd: db.getUserBalance(Number(req.params.id)) });
+});
+
+// ---- Admin Promocodes & Pricing ----
+api.get('/admin/pricing', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  res.json(getEffectivePricing());
+});
+
+api.post('/admin/pricing', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const { usd_rate, steam_markup_percent, steam_min_profit_uzs } = req.body || {};
+  const saved = db.setPricingSettings({ usd_rate, steam_markup_percent, steam_min_profit_uzs });
+  await db.flushWrites();
+  res.json({ ok: true, pricing: saved });
+});
+
+api.get('/admin/promos', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  res.json({ promos: db.getAllPromos() });
+});
+
+api.post('/admin/promos', async (req, res) => {
+  const adminUser = requireAdmin(req, res);
+  if (!adminUser) return;
+  const { code, discount_percent, duration_minutes, expires_at, max_uses } = req.body || {};
+  const cleanCode = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  if (cleanCode.length < 2 || cleanCode.length > 32) {
+    return res.status(400).json({ error: 'Kod 2–32 belgi bo\'lishi kerak (harf/raqam)' });
+  }
+  const disc = Number(discount_percent);
+  if (!Number.isFinite(disc) || disc < 1 || disc > 90) {
+    return res.status(400).json({ error: 'Chegirma 1% dan 90% gacha bo\'lishi kerak' });
+  }
+  let expIso = null;
+  if (expires_at) {
+    const dt = new Date(expires_at);
+    if (!Number.isNaN(dt.getTime()) && dt.getTime() > Date.now()) {
+      expIso = dt.toISOString();
+    }
+  }
+  if (!expIso) {
+    const mins = Number(duration_minutes);
+    if (!Number.isFinite(mins) || mins < 1 || mins > 525600) {
+      return res.status(400).json({ error: 'Amal qilish vaqtini kiriting (kamida 1 daqiqa)' });
+    }
+    expIso = new Date(Date.now() + mins * 60 * 1000).toISOString();
+  }
+  const saved = db.savePromo({
+    code: cleanCode,
+    discount_percent: Math.round(disc),
+    expires_at: expIso,
+    max_uses: Number.isFinite(Number(max_uses)) ? Math.max(0, Math.floor(Number(max_uses))) : 0,
+    created_by: adminUser.id,
+    active: true,
+  });
+  if (!saved) return res.status(400).json({ error: 'Promokodni saqlab bo\'lmadi' });
+  await db.flushWrites();
+  res.json({ ok: true, promo: saved });
+});
+
+api.post('/admin/promos/:code/toggle', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const updated = db.togglePromo(req.params.code);
+  if (!updated) return res.status(404).json({ error: 'Promokod topilmadi' });
+  await db.flushWrites();
+  res.json({ ok: true, promo: updated });
+});
+
+api.delete('/admin/promos/:code', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  db.deletePromo(req.params.code);
+  await db.flushWrites();
+  res.json({ ok: true });
 });
 
 app.use('/api', api);

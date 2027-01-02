@@ -7,6 +7,13 @@ const priceOverrides = new Map(); // sku_id -> override row
 const topupReceipts = []; // receipt rows
 const receiptsById = new Map(); // id -> receipt row
 const chatMessages = []; // chat message rows
+const promocodes = new Map(); // CODE -> promo row
+const DEFAULT_PRICING = {
+  usd_rate: 12800,
+  steam_markup_percent: 4,
+  steam_min_profit_uzs: 3000,
+};
+let pricingSettings = { ...DEFAULT_PRICING };
 
 let nextOrderId = 1;
 let nextReceiptId = 1;
@@ -137,12 +144,14 @@ function normalizeMongoUri(raw) {
 
 async function hydrateFromMongo() {
   if (!mongoDb) return;
-  const [uDocs, oDocs, pDocs, rDocs, cDocs] = await Promise.all([
+  const [uDocs, oDocs, pDocs, rDocs, cDocs, promoDocs, settingsDocs] = await Promise.all([
     mongoDb.collection('users').find({}).toArray(),
     mongoDb.collection('orders').find({}).sort({ id: 1 }).toArray(),
     mongoDb.collection('price_overrides').find({}).toArray(),
     mongoDb.collection('topup_receipts').find({}).sort({ id: 1 }).toArray(),
     mongoDb.collection('chat_messages').find({}).sort({ id: 1 }).toArray(),
+    mongoDb.collection('promocodes').find({}).toArray(),
+    mongoDb.collection('settings').find({}).toArray(),
   ]);
 
   users.clear();
@@ -194,6 +203,30 @@ async function hydrateFromMongo() {
     chatMessages.push(row);
   }
   nextChatId = maxChatId + 1;
+
+  promocodes.clear();
+  for (const d of promoDocs) {
+    const row = stripMongoId(d);
+    const code = String(row.code || '').trim().toUpperCase();
+    if (!code) continue;
+    promocodes.set(code, {
+      ...row,
+      code,
+      discount_percent: Math.max(1, Math.min(90, safeNum(row.discount_percent, 0))),
+      max_uses: Math.max(0, Math.floor(safeNum(row.max_uses, 0))),
+      used_count: Math.max(0, Math.floor(safeNum(row.used_count, 0))),
+      active: row.active !== false,
+    });
+  }
+
+  const pSetting = settingsDocs.find((d) => d && d.key === 'pricing');
+  if (pSetting) {
+    pricingSettings = {
+      usd_rate: Math.max(1000, safeNum(pSetting.usd_rate, DEFAULT_PRICING.usd_rate)),
+      steam_markup_percent: Math.max(0, Math.min(100, safeNum(pSetting.steam_markup_percent, DEFAULT_PRICING.steam_markup_percent))),
+      steam_min_profit_uzs: Math.max(0, Math.floor(safeNum(pSetting.steam_min_profit_uzs, DEFAULT_PRICING.steam_min_profit_uzs))),
+    };
+  }
   lastSyncAt = Date.now();
 }
 
@@ -253,6 +286,8 @@ async function initMongo() {
       mongoDb.collection('topup_receipts').createIndex({ status: 1, id: -1 }),
       mongoDb.collection('chat_messages').createIndex({ id: 1 }, { unique: true }),
       mongoDb.collection('chat_messages').createIndex({ telegram_user_id: 1, id: 1 }),
+      mongoDb.collection('promocodes').createIndex({ code: 1 }, { unique: true }),
+      mongoDb.collection('settings').createIndex({ key: 1 }, { unique: true }),
     ]);
 
     // Hydrate in-memory cache from MongoDB so all existing synchronous reads stay fast
@@ -429,6 +464,9 @@ module.exports = {
       product_name: safeStr(o.product_name),
       sku_name: safeStr(o.sku_name),
       price_usd: o.price_usd == null ? null : safeStr(o.price_usd),
+      promo_code: o.promo_code ? safeStr(o.promo_code).toUpperCase() : null,
+      discount_percent: o.discount_percent != null ? safeNum(o.discount_percent, 0) : 0,
+      final_price_uzs: o.final_price_uzs != null ? Math.round(safeNum(o.final_price_uzs, 0)) : null,
       status: safeStr(o.status, 'paid'),
       failure_reason: safeStr(o.failure_reason),
       delivery_json: safeStr(o.delivery_json),
@@ -728,5 +766,134 @@ module.exports = {
     const id = safeNum(tid);
     const lim = Math.max(1, Math.min(200, safeNum(limit, 50)));
     return chatMessages.filter((m) => m.telegram_user_id === id).slice(-lim);
+  },
+  getPricingSettings() {
+    return { ...pricingSettings };
+  },
+  setPricingSettings(patch = {}) {
+    const next = {
+      usd_rate: patch.usd_rate != null ? Math.max(1000, Math.round(safeNum(patch.usd_rate, pricingSettings.usd_rate))) : pricingSettings.usd_rate,
+      steam_markup_percent: patch.steam_markup_percent != null ? Math.max(0, Math.min(100, Number(safeNum(patch.steam_markup_percent, pricingSettings.steam_markup_percent).toFixed(2)))) : pricingSettings.steam_markup_percent,
+      steam_min_profit_uzs: patch.steam_min_profit_uzs != null ? Math.max(0, Math.round(safeNum(patch.steam_min_profit_uzs, pricingSettings.steam_min_profit_uzs))) : pricingSettings.steam_min_profit_uzs,
+      updated_at: nowIso(),
+    };
+    pricingSettings = {
+      usd_rate: next.usd_rate,
+      steam_markup_percent: next.steam_markup_percent,
+      steam_min_profit_uzs: next.steam_min_profit_uzs,
+    };
+    persistAsync('setPricingSettings', () =>
+      mongoDb.collection('settings').updateOne(
+        { key: 'pricing' },
+        { $set: { key: 'pricing', ...next } },
+        { upsert: true }
+      )
+    );
+    return { ...pricingSettings };
+  },
+  getPromoByCode(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return null;
+    return promocodes.get(code) || null;
+  },
+  getAllPromos() {
+    const now = Date.now();
+    return Array.from(promocodes.values())
+      .map((p) => {
+        const expMs = p.expires_at ? new Date(p.expires_at).getTime() : 0;
+        const remainingSec = expMs > now ? Math.floor((expMs - now) / 1000) : 0;
+        return {
+          ...p,
+          expired: !expMs || expMs <= now,
+          remaining_sec: remainingSec,
+        };
+      })
+      .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  },
+  savePromo(p) {
+    const code = String(p?.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (!code || code.length < 2 || code.length > 32) return null;
+    const discount = Math.max(1, Math.min(90, Math.round(safeNum(p.discount_percent, 0))));
+    const expDate = p.expires_at ? new Date(p.expires_at) : null;
+    if (!expDate || Number.isNaN(expDate.getTime())) return null;
+    const existing = promocodes.get(code);
+    const row = {
+      code,
+      discount_percent: discount,
+      expires_at: expDate.toISOString(),
+      max_uses: Math.max(0, Math.floor(safeNum(p.max_uses, 0))),
+      used_count: existing ? existing.used_count : 0,
+      active: p.active !== undefined ? !!p.active : true,
+      created_by: p.created_by != null ? safeNum(p.created_by) : (existing ? existing.created_by : null),
+      created_at: existing ? existing.created_at : nowIso(),
+      updated_at: nowIso(),
+    };
+    promocodes.set(code, row);
+    persistAsync('savePromo', () =>
+      mongoDb.collection('promocodes').updateOne(
+        { code },
+        { $set: { ...row } },
+        { upsert: true }
+      )
+    );
+    return row;
+  },
+  togglePromo(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    const row = promocodes.get(code);
+    if (!row) return null;
+    row.active = !row.active;
+    row.updated_at = nowIso();
+    persistAsync('togglePromo', () =>
+      mongoDb.collection('promocodes').updateOne(
+        { code },
+        { $set: { active: row.active, updated_at: row.updated_at } }
+      )
+    );
+    return { ...row };
+  },
+  deletePromo(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return false;
+    const existed = promocodes.delete(code);
+    persistAsync('deletePromo', () =>
+      mongoDb.collection('promocodes').deleteOne({ code })
+    );
+    return existed;
+  },
+  validatePromoCode(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return { valid: false, reason: 'empty', error: 'Promokod kiriting' };
+    const row = promocodes.get(code);
+    if (!row) return { valid: false, reason: 'not_found', error: 'Bunday promokod topilmadi' };
+    if (!row.active) return { valid: false, reason: 'inactive', error: 'Promokod faol emas' };
+    const expMs = row.expires_at ? new Date(row.expires_at).getTime() : 0;
+    const now = Date.now();
+    if (!expMs || expMs <= now) return { valid: false, reason: 'expired', error: 'Promokod muddati tugagan' };
+    if (row.max_uses > 0 && row.used_count >= row.max_uses) {
+      return { valid: false, reason: 'limit_reached', error: 'Promokod limiti tugagan' };
+    }
+    return {
+      valid: true,
+      code: row.code,
+      discount_percent: row.discount_percent,
+      expires_at: row.expires_at,
+      remaining_sec: Math.floor((expMs - now) / 1000),
+      max_uses: row.max_uses,
+      used_count: row.used_count,
+    };
+  },
+  incrementPromoUsage(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    const row = promocodes.get(code);
+    if (!row) return;
+    row.used_count = (row.used_count || 0) + 1;
+    row.updated_at = nowIso();
+    persistAsync('incrementPromoUsage', () =>
+      mongoDb.collection('promocodes').updateOne(
+        { code },
+        { $inc: { used_count: 1 }, $set: { updated_at: row.updated_at } }
+      )
+    );
   },
 };
